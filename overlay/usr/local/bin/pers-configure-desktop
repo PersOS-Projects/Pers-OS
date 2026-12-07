@@ -100,8 +100,9 @@ if [[ $desktop == hyprland ]]; then
     if [[ ! -e $hypr_config ]]; then
         install -m644 -o "$user_uid" -g "$user_gid" /usr/share/hypr/hyprland.lua "$hypr_config"
     fi
-    if ! grep -q '^-- Pers terminal shortcut$' "$hypr_config"; then
-        printf '\n-- Pers terminal shortcut\nhl.unbind("SUPER + Q")\nhl.bind("SUPER + Q", hl.dsp.exec_cmd("/usr/local/bin/pers-kitty"))\n' >> "$hypr_config"
+    # Load explicit layout-independent defaults after the upstream bindings.
+    if ! grep -Fxq 'dofile("/usr/share/pers/hyprland-bindings.lua")' "$hypr_config"; then
+        printf '\ndofile("/usr/share/pers/hyprland-bindings.lua")\n' >> "$hypr_config"
     fi
     # Match the menu launcher to the terminal keybinding.
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.local/share/applications"

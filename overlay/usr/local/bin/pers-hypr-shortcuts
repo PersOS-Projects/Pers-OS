@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $EUID != 0 ]] || { echo 'Run this as your desktop user, without sudo.' >&2; exit 1; }
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+config="$config_dir/hyprland.lua"
+bindings=/usr/share/pers/hyprland-bindings.lua
+test -r "$bindings"
+command -v kitty >/dev/null
+command -v dolphin >/dev/null
+test -x /usr/local/bin/pers-kitty
+mkdir -p "$config_dir"
+if [[ ! -e $config ]]; then
+    install -m644 /usr/share/hypr/hyprland.lua "$config"
+fi
+line='dofile("/usr/share/pers/hyprland-bindings.lua")'
+if ! grep -Fxq "$line" "$config"; then
+    backup=$(mktemp "$config.before-shortcuts.XXXXXX")
+    cp -p "$config" "$backup"
+    printf '\n-- Pers terminal and file manager shortcuts\n%s\n' "$line" >> "$config"
+    printf 'Previous configuration saved to %s\n' "$backup"
+fi
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    hyprctl reload
+fi
+echo 'Shortcuts installed: Super+Q / Super+Enter = Kitty; Super+E = Dolphin.'
