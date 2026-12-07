@@ -93,7 +93,7 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
-# Use the packaged upstream defaults, with Konsole for the terminal shortcut.
+# Use upstream defaults and the VM-aware Kitty launcher for Hyprland.
 if [[ $desktop == hyprland ]]; then
     hypr_config="$user_home/.config/hypr/hyprland.lua"
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
@@ -101,8 +101,11 @@ if [[ $desktop == hyprland ]]; then
         install -m644 -o "$user_uid" -g "$user_gid" /usr/share/hypr/hyprland.lua "$hypr_config"
     fi
     if ! grep -q '^-- Pers terminal shortcut$' "$hypr_config"; then
-        printf '\n-- Pers terminal shortcut\nhl.unbind("SUPER + Q")\nhl.bind("SUPER + Q", hl.dsp.exec_cmd("konsole --separate"))\n' >> "$hypr_config"
+        printf '\n-- Pers terminal shortcut\nhl.unbind("SUPER + Q")\nhl.bind("SUPER + Q", hl.dsp.exec_cmd("/usr/local/bin/pers-kitty"))\n' >> "$hypr_config"
     fi
+    # Match the menu launcher to the terminal keybinding.
+    install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.local/share/applications"
+    install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/kitty.desktop "$user_home/.local/share/applications/kitty.desktop"
 fi
 
 # Leave the running installer on the live ISO. Remove its package and all

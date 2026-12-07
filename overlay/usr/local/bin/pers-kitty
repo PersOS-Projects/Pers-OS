@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Limit the VMware workaround to Kitty, not the compositor or other desktops.
+vm=$(systemd-detect-virt --vm 2>/dev/null || true)
+if [[ $vm == vmware ]]; then
+    # XWayland + Mesa software GL avoids the virtual GPU renderer path.
+    # Remove the software-rendering variable from Kitty's child shell.
+    exec env LIBGL_ALWAYS_SOFTWARE=true kitty \
+        --override linux_display_server=x11 \
+        --override env=LIBGL_ALWAYS_SOFTWARE "$@"
+fi
+exec kitty "$@"

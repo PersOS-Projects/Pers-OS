@@ -4,7 +4,8 @@ The shared ISO contains the defaults for all five desktop choices.
 
 - Plasma: Pers wallpaper, green accent, dark colors, bottom panel.
 - Hyprland: upstream default compositor configuration and keybindings, with
-  Kitty and Hyprlauncher available. No Pers panel or wallpaper autostart.
+  Kitty and Hyprlauncher available. Super+Q launches Kitty through a VMware
+  compatibility wrapper; see hyprland-terminal.md. No Pers panel or wallpaper autostart.
 - GNOME: Pers wallpaper for light/dark modes, dark preference and green
   system accent. GNOME keeps its native overview dash.
 - XFCE: Pers wallpaper on detected outputs, dark GTK styling, green bottom

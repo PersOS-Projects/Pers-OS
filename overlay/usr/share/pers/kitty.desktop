@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=kitty
+GenericName=Terminal emulator
+Comment=Kitty terminal with Pers OS VMware compatibility
+Exec=/usr/local/bin/pers-kitty
+Icon=kitty
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupNotify=true
