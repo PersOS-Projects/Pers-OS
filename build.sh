@@ -9,7 +9,7 @@ check() {
         bash -n "$path"
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
-                apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
+                apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
                 overlay/etc/calamares/branding/pers/stylesheet.qss \
                 overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \
@@ -34,6 +34,7 @@ packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-welcome ]] || { echo 'Build the C++ welcome app using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
+[[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy\x27s using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"
@@ -106,6 +107,7 @@ install -Dm644 "$repo/pers-trusted" "$image/usr/share/pacman/keyrings/pers-trust
 install -Dm644 "$repo/PERS_SIGNING_FINGERPRINT" "$image/usr/share/pers/PERS_SIGNING_FINGERPRINT"
 install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
+install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
 bash scripts/build-cursors.sh "$image/usr/share/icons/PersCursor"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$image/etc/sudoers.d/10-pers-wheel"
 printf 'perslinux\n' > "$image/etc/hostname"
@@ -138,6 +140,7 @@ done < <(find "$image/usr/local/bin" -type f -name 'pers-*' -print0)
 printf '\nfile_permissions["/usr/bin/pers-welcome"]="0:0:755"\nfile_permissions["/etc/sudoers.d/10-pers-wheel"]="0:0:440"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"
 mkarchiso -v -w "$work/work" -o "$work/out" "$profile"
 images=("$work"/out/*.iso)
