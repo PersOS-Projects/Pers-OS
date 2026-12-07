@@ -1,12 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Limit the VMware workaround to Kitty, not the compositor or other desktops.
+umask 077
+# Resolve the real package executable rather than another PATH wrapper.
+[[ -x /usr/bin/kitty ]] || { echo 'Kitty is missing: install the kitty package.' >&2; exit 127; }
+if [[ $(readlink -f /usr/bin/kitty) == $(readlink -f "$0") ]]; then
+    echo 'Refusing recursive Kitty launcher: /usr/bin/kitty points to pers-kitty.' >&2
+    exit 1
+fi
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/pers-kitty"
+if mkdir -p "$state" && touch "$state/startup.log"; then
+    if [[ $(stat -c%s "$state/startup.log") -gt 1048576 ]]; then
+        mv -f "$state/startup.log" "$state/startup.previous.log"
+    fi
+    exec 2> >(tee -a "$state/startup.log" >&2)
+fi
 vm=$(systemd-detect-virt --vm 2>/dev/null || true)
+printf '\n[%s] Kitty launch; virtualization=%s\n' "$(date -Is)" "$vm" >&2
 if [[ $vm == vmware ]]; then
-    # XWayland + Mesa software GL avoids the virtual GPU renderer path.
-    # Remove the software-rendering variable from Kitty's child shell.
-    exec env LIBGL_ALWAYS_SOFTWARE=true kitty \
+    # Keep one renderer process; new launches request windows in that process.
+    exec env LIBGL_ALWAYS_SOFTWARE=true /usr/bin/kitty \
+        --single-instance --instance-group pers-hyprland-vmware \
         --override linux_display_server=x11 \
         --override env=LIBGL_ALWAYS_SOFTWARE "$@"
 fi
-exec kitty "$@"
+exec /usr/bin/kitty --single-instance --instance-group pers-hyprland "$@"
