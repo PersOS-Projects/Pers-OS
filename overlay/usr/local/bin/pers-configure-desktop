@@ -93,8 +93,17 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
-# Hyprland generates its upstream default configuration on first launch.
-# Do not install a Pers compositor configuration or autostart a custom panel.
+# Use the packaged upstream defaults, with Konsole for the terminal shortcut.
+if [[ $desktop == hyprland ]]; then
+    hypr_config="$user_home/.config/hypr/hyprland.lua"
+    install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
+    if [[ ! -e $hypr_config ]]; then
+        install -m644 -o "$user_uid" -g "$user_gid" /usr/share/hypr/hyprland.lua "$hypr_config"
+    fi
+    if ! grep -q '^-- Pers terminal shortcut$' "$hypr_config"; then
+        printf '\n-- Pers terminal shortcut\nhl.unbind("SUPER + Q")\nhl.bind("SUPER + Q", hl.dsp.exec_cmd("konsole --separate"))\n' >> "$hypr_config"
+    fi
+fi
 
 # Leave the running installer on the live ISO. Remove its package and all
 # launchers and configuration from the installed root before unmounting it.
