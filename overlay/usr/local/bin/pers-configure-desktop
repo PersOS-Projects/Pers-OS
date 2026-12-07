@@ -93,10 +93,8 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
-if [[ $desktop == hyprland ]]; then
-    install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
-    install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.lua "$user_home/.config/hypr/hyprland.lua"
-fi
+# Hyprland generates its upstream default configuration on first launch.
+# Do not install a Pers compositor configuration or autostart a custom panel.
 
 # Leave the running installer on the live ISO. Remove its package and all
 # launchers and configuration from the installed root before unmounting it.
@@ -107,5 +105,4 @@ rm -rf /etc/calamares
 rm -f /usr/bin/pers-welcome /usr/local/bin/pers-installer \
     /usr/local/bin/pers-calamares-root /usr/local/bin/pers-installed-cleanup \
     /usr/local/bin/pers-configure-desktop /usr/local/bin/pers-boot-check \
-    /usr/local/bin/pers-live /usr/share/pers/desktop-packages.sh \
-    /usr/share/pers/hyprland.lua
+    /usr/local/bin/pers-live /usr/share/pers/desktop-packages.sh

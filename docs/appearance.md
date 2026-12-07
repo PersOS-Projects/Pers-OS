@@ -3,9 +3,8 @@
 The shared ISO contains the defaults for all five desktop choices.
 
 - Plasma: Pers wallpaper, green accent, dark colors, bottom panel.
-- Hyprland: Pers wallpaper using swaybg, green Waybar bottom taskbar with
-  workspaces, application buttons, clock, network, volume, battery and tray.
-  Wofi uses matching green colors.
+- Hyprland: upstream default compositor configuration and keybindings, with
+  Kitty and Hyprlauncher available. No Pers panel or wallpaper autostart.
 - GNOME: Pers wallpaper for light/dark modes, dark preference and green
   system accent. GNOME keeps its native overview dash.
 - XFCE: Pers wallpaper on detected outputs, dark GTK styling, green bottom
@@ -16,8 +15,7 @@ The shared ISO contains the defaults for all five desktop choices.
 
 The wallpaper helper runs at first login separately for each desktop.
 It records success under ~/.config/pers/appearance-v3-DESKTOP and will not
-reset the wallpaper on each login. Hyprland starts its background process
-each session. Existing user customization is retained after initialization.
+reset the wallpaper on each login. Hyprland does not run the Pers appearance helper. Existing user customization is retained after initialization.
 
 ## Fastfetch
 

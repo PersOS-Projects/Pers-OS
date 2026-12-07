@@ -13,7 +13,7 @@ check() {
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
                 overlay/etc/calamares/branding/pers/stylesheet.qss \
                 overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \
-                packaging/calamares/persdesktop/CMakeLists.txt overlay/usr/share/pers/hyprland.lua; do
+                packaging/calamares/persdesktop/CMakeLists.txt ; do
         [[ -s $path ]] || { echo "Missing $path" >&2; return 1; }
     done
     [[ $(< VERSION) =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]

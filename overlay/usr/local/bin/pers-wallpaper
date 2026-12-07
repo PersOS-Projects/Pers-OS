@@ -9,13 +9,7 @@ desktop="${XDG_CURRENT_DESKTOP:-}"
 desktop="${desktop,,}"
 
 case "$desktop" in
-    *hyprland*)
-        # The background must be started for every compositor session.
-        if ! pgrep -u "$(id -u)" -x swaybg >/dev/null; then
-            exec swaybg -i "$wallpaper" -m fill
-        fi
-        exit 0
-        ;;
+    *hyprland*) exit 0 ;;
     *kde*) kind=plasma ;;
     *gnome*) kind=gnome ;;
     *xfce*) kind=xfce ;;
