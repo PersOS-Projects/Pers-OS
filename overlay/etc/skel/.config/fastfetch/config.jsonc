@@ -1,0 +1,42 @@
+{
+  "logo": {
+    "type": "chafa",
+    "source": "/usr/share/pixmaps/pers-fastfetch.png",
+    "width": 32,
+    "height": 18,
+    "padding": {
+      "right": 3
+    },
+    "chafa": {
+      "symbols": "block",
+      "canvasMode": "TRUECOLOR"
+    }
+  },
+  "display": {
+    "color": {
+      "keys": "green",
+      "title": "green",
+      "separator": "green"
+    },
+    "separator": "  "
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "de",
+    "wm",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory",
+    "disk",
+    "break",
+    "colors"
+  ]
+}

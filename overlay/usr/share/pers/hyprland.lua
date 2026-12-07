@@ -1,8 +1,7 @@
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("waybar")
-    hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
+    hl.exec_cmd("/usr/local/bin/pers-hypr-session")
 end)
 
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("konsole"))

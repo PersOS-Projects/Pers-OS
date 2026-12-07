@@ -1,11 +1,86 @@
 #!/usr/bin/env bash
 set -euo pipefail
-state="${XDG_CONFIG_HOME:-$HOME/.config}/pers"
-[[ -e $state/wallpaper-applied-v2 ]] && exit 0
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+state="$config/pers"
+wallpaper=/usr/share/wallpapers/Pers/contents/images/3840x2160.png
 mkdir -p "$state"
+[[ -r $wallpaper ]] || exit 1
+desktop="${XDG_CURRENT_DESKTOP:-}"
+desktop="${desktop,,}"
+
+case "$desktop" in
+    *hyprland*)
+        # The background must be started for every compositor session.
+        if ! pgrep -u "$(id -u)" -x swaybg >/dev/null; then
+            exec swaybg -i "$wallpaper" -m fill
+        fi
+        exit 0
+        ;;
+    *kde*) kind=plasma ;;
+    *gnome*) kind=gnome ;;
+    *xfce*) kind=xfce ;;
+    *cosmic*) kind=cosmic ;;
+    *) exit 0 ;;
+esac
+[[ -e $state/appearance-v3-"$kind" ]] && exit 0
+
+apply() {
+    case "$kind" in
+        plasma)
+            pgrep -u "$(id -u)" -x plasmashell >/dev/null || return 1
+            plasma-apply-wallpaperimage "$wallpaper" || return 1
+            kwriteconfig6 --file kdeglobals --group General --key AccentColor 65,190,75
+            # Keep existing widgets; place the main panel at the bottom.
+            qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+                var ps = panels();
+                if (ps.length === 0) {
+                    var p = new Panel;
+                    p.addWidget("org.kde.plasma.kickoff");
+                    p.addWidget("org.kde.plasma.icontasks");
+                    p.addWidget("org.kde.plasma.systemtray");
+                    p.addWidget("org.kde.plasma.digitalclock");
+                    ps = [p];
+                }
+                ps[0].location = "bottom";
+                ps[0].height = 44;
+            ' >/dev/null || return 1
+            # Compatibility with the existing live boot check.
+            touch "$state/wallpaper-applied-v2"
+            ;;
+        gnome)
+            gsettings set org.gnome.desktop.background picture-uri "file://$wallpaper" || return 1
+            gsettings set org.gnome.desktop.background picture-uri-dark "file://$wallpaper" || return 1
+            gsettings set org.gnome.desktop.background picture-options zoom
+            gsettings set org.gnome.desktop.interface color-scheme prefer-dark || return 1
+            if gsettings list-keys org.gnome.desktop.interface | grep -qx accent-color; then
+                gsettings set org.gnome.desktop.interface accent-color green
+            fi
+            ;;
+        xfce)
+            local properties property
+            properties=$(xfconf-query -c xfce4-desktop -l) || return 1
+            [[ $properties == *last-image* ]] || return 1
+            while IFS= read -r property; do
+                [[ $property == */last-image ]] || continue
+                xfconf-query -c xfce4-desktop -p "$property" -s "$wallpaper" || return 1
+            done <<< "$properties"
+            xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s Adwaita-dark || return 1
+            ;;
+        cosmic)
+            # Configs are read by cosmic-bg and cosmic-settings-daemon.
+            local name directory
+            for name in CosmicBackground CosmicBackground.Dark CosmicBackground.Light; do
+                directory="$config/cosmic/com.system76.$name/v1"
+                mkdir -p "$directory"
+                printf '(output: "all", source: Path("%s"), filter_by_theme: false, rotation_frequency: 300, filter_method: Lanczos, scaling_mode: Zoom, sampling_method: Alphanumeric)\n' "$wallpaper" > "$directory/all"
+                printf 'true\n' > "$directory/same-on-all"
+            done
+            ;;
+    esac
+}
 for _ in $(seq 1 45); do
-    if pgrep -u "$(id -u)" -x plasmashell >/dev/null && plasma-apply-wallpaperimage /usr/share/wallpapers/Pers/contents/images/3840x2160.png; then
-        touch "$state/wallpaper-applied-v2"
+    if apply; then
+        touch "$state/appearance-v3-$kind"
         exit 0
     fi
     sleep 2

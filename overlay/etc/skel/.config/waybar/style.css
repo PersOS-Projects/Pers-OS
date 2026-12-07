@@ -1,0 +1,9 @@
+* { font-family: "Noto Sans", "Vazirmatn", sans-serif; font-size: 13px; }
+window#waybar { background: rgba(8,24,16,0.96); color: #e5f4e9; border-top: 2px solid #52bd57; }
+#workspaces button { color: #a7c7b1; padding: 0 10px; border-radius: 6px; }
+#workspaces button.active { background: #30663d; color: #c0ffc7; }
+#taskbar button { padding: 0 6px; border-radius: 6px; }
+#taskbar button.active { background: #30663d; }
+#custom-launcher { background: #30663d; color: #b7ffc2; font-weight: bold; padding: 0 16px; }
+#clock, #network, #pulseaudio, #battery, #tray { padding: 0 10px; }
+tooltip { background: #10251c; color: #e5f4e9; }

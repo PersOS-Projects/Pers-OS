@@ -1,0 +1,40 @@
+# Pers appearance defaults
+
+The shared ISO contains the defaults for all five desktop choices.
+
+- Plasma: Pers wallpaper, green accent, dark colors, bottom panel.
+- Hyprland: Pers wallpaper using swaybg, green Waybar bottom taskbar with
+  workspaces, application buttons, clock, network, volume, battery and tray.
+  Wofi uses matching green colors.
+- GNOME: Pers wallpaper for light/dark modes, dark preference and green
+  system accent. GNOME keeps its native overview dash.
+- XFCE: Pers wallpaper on detected outputs, dark GTK styling, green bottom
+  panel with application menu, task list, tray and clock.
+- COSMIC: Pers background defaults for both theme modes, dark mode and
+  green accent in the COSMIC theme builder; native panel/dock retained.
+- Konsole: Pers Green profile and color palette.
+
+The wallpaper helper runs at first login separately for each desktop.
+It records success under ~/.config/pers/appearance-v3-DESKTOP and will not
+reset the wallpaper on each login. Hyprland starts its background process
+each session. Existing user customization is retained after initialization.
+
+## Fastfetch
+
+Run fastfetch in any terminal. Shared and new-user configs use the uploaded
+Pers mountain logo, rendered with Chafa character cells, and green keys.
+The image is installed as /usr/share/pixmaps/pers-fastfetch.png.
+This works without terminal-specific image protocols. Character-cell
+rendering is an approximation of the image, rather than a full-resolution
+PNG in a terminal.
+
+The defaults are included by the next ISO build. Updating a source checkout
+does not modify an already installed desktop or an existing user account.
+Existing personal Fastfetch configuration takes precedence over the shared
+configuration.
+
+## Validation
+
+Shell syntax, Fastfetch configuration against the upstream JSON schema, and
+XFCE panel XML are checked during this change. Interactive desktop startup,
+panel layout and COSMIC theme regeneration still require VM testing.

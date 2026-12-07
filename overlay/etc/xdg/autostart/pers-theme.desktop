@@ -1,5 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Pers Linux wallpaper
+Name=Pers desktop appearance
 Exec=/usr/local/bin/pers-wallpaper
-OnlyShowIn=KDE;
+OnlyShowIn=KDE;GNOME;XFCE;COSMIC;
+X-GNOME-Autostart-enabled=true

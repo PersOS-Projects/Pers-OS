@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eu
+# Called by Hyprland after its Wayland socket exists.
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE || true
+/usr/local/bin/pers-wallpaper &
+if ! pgrep -u "$(id -u)" -x waybar >/dev/null; then
+    waybar &
+fi
+if ! pgrep -u "$(id -u)" -f '^/usr/lib/polkit-kde-authentication-agent-1$' >/dev/null; then
+    /usr/lib/polkit-kde-authentication-agent-1 &
+fi
+wait
