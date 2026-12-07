@@ -34,7 +34,7 @@ packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-welcome ]] || { echo 'Build the C++ welcome app using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
-[[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy\x27s using make packages." >&2; exit 1; }
+[[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy's using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"
@@ -142,7 +142,9 @@ printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profi
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"
-mkarchiso -v -w "$work/work" -o "$work/out" "$profile"
+# Explicitly select the configuration containing the verified Pers build key.
+# mkarchiso otherwise defaults to the host /etc/pacman.conf.
+mkarchiso -v -C "$profile/pacman.conf" -w "$work/work" -o "$work/out" "$profile"
 images=("$work"/out/*.iso)
 (( ${#images[@]} == 1 )) || { echo 'Expected exactly one ISO.' >&2; exit 1; }
 mv -f -- "${images[0]}" "$root/out/"
