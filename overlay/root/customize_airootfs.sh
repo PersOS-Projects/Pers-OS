@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Run after the distribution packages have installed their default files.
+install -m644 /usr/share/pers/os-release /usr/lib/os-release
+ln -sfn ../usr/lib/os-release /etc/os-release
+passwd -l root
+for theme in org.kde.breeze.desktop org.kde.breezedark.desktop; do
+    defaults="/usr/share/plasma/look-and-feel/$theme/contents/defaults"
+    if [[ -f $defaults ]]; then
+        kwriteconfig6 --file "$defaults" --group Wallpaper --key Image Pers
+    fi
+done

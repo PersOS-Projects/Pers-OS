@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenCitrine",
+    "Name": "Jade Fold",
+    "Description": "Pale green and jade diagonal geometry",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+QPushButton#view-button-back,
+QPushButton#view-button-next,
+QPushButton#view-button-cancel {
+    padding: 6px 13px;
+    border: 2px solid #536a60;
+    border-radius: 6px;
+    background-color: #243a32;
+    color: #eef7f1;
+}
+
+QPushButton#view-button-next {
+    border-color: #8de1ac;
+    background-color: #8de1ac;
+    color: #132623;
+    font-weight: bold;
+}
+
+QPushButton#view-button-back:hover:enabled,
+QPushButton#view-button-cancel:hover:enabled {
+    background-color: #355348;
+}
+
+QPushButton#view-button-next:hover:enabled {
+    background-color: #a5ecc0;
+}
+
+QPushButton#view-button-back:pressed,
+QPushButton#view-button-cancel:pressed {
+    background-color: #192b25;
+}
+
+QPushButton#view-button-next:pressed {
+    background-color: #6cc794;
+}
+
+QPushButton#view-button-back:focus,
+QPushButton#view-button-next:focus,
+QPushButton#view-button-cancel:focus {
+    border-color: #f0fff4;
+}
+
+QPushButton#view-button-back:disabled,
+QPushButton#view-button-next:disabled,
+QPushButton#view-button-cancel:disabled {
+    border-color: #536a60;
+    background-color: #33423c;
+    color: #b1bdb7;
+}

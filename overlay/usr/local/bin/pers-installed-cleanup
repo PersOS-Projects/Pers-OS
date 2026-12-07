@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Calamares runs this inside the newly mounted destination, before creating
+# the user's account or triggering mkinitcpio. Never run on the live system.
+[[ $(findmnt -n -o FSTYPE --target /) == ext4 ]] || { echo 'Refusing cleanup outside an ext4 installation target' >&2; exit 1; }
+rm -f /etc/sddm.conf.d/10-pers-live.conf \
+    /etc/systemd/system/graphical.target.wants/pers-live.service \
+    /etc/systemd/system/graphical.target.wants/pers-boot-check.service \
+    /etc/systemd/system/pers-live.service /etc/systemd/system/pers-boot-check.service \
+    /usr/share/applications/pers-installer.desktop /etc/xdg/autostart/pers-welcome.desktop \
+    /etc/mkinitcpio.conf.d/archiso.conf \
+    /etc/systemd/system/getty@tty1.service.d/autologin.conf \
+    /usr/share/polkit-1/actions/ir.perslinux.installer.policy \
+    /etc/polkit-1/rules.d/49-pers-live-installer.rules \
+    /etc/systemd/system/multi-user.target.wants/pacman-init.service \
+    /etc/systemd/system/multi-user.target.wants/choose-mirror.service \
+    /etc/systemd/system/etc-pacman.d-gnupg.mount \
+    /etc/systemd/system-generators/systemd-gpt-auto-generator
+passwd -l root
+# Archiso removes /boot from the compressed rootfs. Recover the real kernel
+# from the installed linux package, then Calamares regenerates initramfs.
+shopt -s nullglob
+kernels=(/usr/lib/modules/*/vmlinuz)
+(( ${#kernels[@]} == 1 )) || { echo 'Expected exactly one installed kernel' >&2; exit 1; }
+install -Dm644 "${kernels[0]}" /boot/vmlinuz-linux
+# The live media uses an ephemeral keyring; initialize an installed one.
+pacman-key --init
+pacman-key --populate archlinux pers
+if [[ -f /etc/default/grub ]]; then
+    # Calamares generates grub.cfg after this job. The artwork lives outside
+    # /boot so it survives extraction of the Archiso root filesystem.
+    test -s /usr/share/pers/boot/wallpaper.png
+    sed -i -E '/^GRUB_(DISTRIBUTOR|BACKGROUND|TERMINAL_OUTPUT|GFXMODE|THEME)=/d' /etc/default/grub
+    printf '\nGRUB_DISTRIBUTOR="Pers Linux"\nGRUB_BACKGROUND="/usr/share/pers/boot/wallpaper.png"\nGRUB_TERMINAL_OUTPUT=gfxterm\nGRUB_GFXMODE=auto\n' >> /etc/default/grub
+fi
+systemctl enable NetworkManager

@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "$root"
+
+check() {
+    local path
+    for path in build.sh scripts/*.sh packaging/calamares/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
+        bash -n "$path"
+    done
+    for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
+                apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
+                overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
+                overlay/etc/calamares/branding/pers/stylesheet.qss \
+                overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \
+                packaging/calamares/persdesktop/CMakeLists.txt overlay/usr/share/pers/hyprland.lua; do
+        [[ -s $path ]] || { echo "Missing $path" >&2; return 1; }
+    done
+    [[ $(< VERSION) =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    echo "Pers Linux source checks passed."
+}
+check
+[[ ${1:-} != --check ]] || exit 0
+[[ ${1:-} == "" ]] || { echo "Usage: $0 [--check]" >&2; exit 2; }
+[[ $EUID == 0 ]] || { echo 'Run mkarchiso as root on Arch Linux.' >&2; exit 1; }
+command -v mkarchiso >/dev/null
+command -v rsvg-convert >/dev/null || { echo 'Install librsvg on the Archiso build host.' >&2; exit 1; }
+command -v grub-mkfont >/dev/null
+command -v xcursorgen >/dev/null || { echo 'Install xorg-xcursorgen on the Archiso build host.' >&2; exit 1; }
+version=$(< VERSION)
+repo="$root/build/repo"
+shopt -s nullglob
+packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
+(( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
+[[ -x $root/build/native/pers-welcome ]] || { echo 'Build the C++ welcome app using make packages.' >&2; exit 1; }
+[[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
+mkdir -p build out
+work=$(mktemp -d "$root/build/iso.XXXXXX")
+profile="$work/profile"
+mkdir "$profile"
+echo "Staging the installed official Archiso releng profile: $profile"
+cp -a /usr/share/archiso/configs/releng/. "$profile/"
+cp -a overlay/. "$profile/airootfs/"
+
+# The live UEFI loader is GRUB; legacy BIOS retains the official Syslinux loader.
+# Render the exact desktop artwork to real bootloader-compatible PNGs.
+mkdir -p "$profile/grub"
+install -m644 boot/grub/grub.cfg "$profile/grub/grub.cfg"
+rsvg-convert -w 1920 -h 1080 -o "$profile/grub/pers-wallpaper.png" assets/wallpaper.svg
+rsvg-convert -w 640 -h 480 -o "$profile/syslinux/splash.png" assets/wallpaper.svg
+font=/usr/share/fonts/TTF/DejaVuSans.ttf
+[[ -r $font ]] || { echo 'Install ttf-dejavu on the build host.' >&2; exit 1; }
+grub-mkfont -s 20 -o "$profile/grub/pers.pf2" "$font"
+grub-script-check "$profile/grub/grub.cfg"
+
+# Keep the official Archiso boot layout and its arch/ image path.
+sed -i -E 's/^iso_name=.*/iso_name="pers-linux"/;s/^iso_label=.*/iso_label="PERS_LINUX"/;s/^iso_publisher=.*/iso_publisher="Pers Linux"/;s/^iso_application=.*/iso_application="Pers Linux Live"/;s/^airootfs_image_type=.*/airootfs_image_type="squashfs"/;s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=("-comp" "zstd" "-Xcompression-level" "15" "-b" "1M")/' "$profile/profiledef.sh"
+sed -i "s/^iso_version=.*/iso_version=\"$version\"/" "$profile/profiledef.sh"
+sed -i 's/uefi\.systemd-boot/uefi.grub/g' "$profile/profiledef.sh"
+while IFS= read -r -d '' cfg; do
+    sed -i 's/Arch Linux/Pers Linux/g' "$cfg"
+done < <(find "$profile" -type f \( -name '*.cfg' -o -path '*/loader/entries/*.conf' \) -print0)
+
+cat packages.txt >> "$profile/packages.x86_64"
+source overlay/usr/share/pers/desktop-packages.sh
+printf '%s\n' "${desktop_packages[@]}" "${login_packages[@]}" | tr ' ' '\n' >> "$profile/packages.x86_64"
+printf '\ncalamares\n' >> "$profile/packages.x86_64"
+awk 'NF && $1 !~ /^#/ && $1 != "cloud-init" && !seen[$1]++ {print $1}' "$profile/packages.x86_64" > "$work/package-list"
+install -m644 "$work/package-list" "$profile/packages.x86_64"
+for artifact in pers.gpg pers-trusted PERS_SIGNING_FINGERPRINT pers.db.tar.gz.sig; do
+    [[ -s $repo/$artifact ]] || { echo "Missing signing artifact $artifact" >&2; exit 1; }
+done
+fingerprint=$(< "$repo/PERS_SIGNING_FINGERPRINT")
+[[ $fingerprint =~ ^[A-F0-9]{40}$ ]]
+actual=$(gpg --batch --show-keys --with-colons "$repo/pers.gpg" | awk -F: '$1=="fpr" && !seen++ {print $10}')
+[[ $actual == "$fingerprint" ]]
+# Keep the host's personal pacman trust unchanged: use a dedicated build
+# keyring populated from the signed official Arch keyring and the Pers key.
+keyring="$work/pacman-keyring"
+install -d -m700 "$keyring"
+pacman-key --gpgdir "$keyring" --init
+pacman-key --gpgdir "$keyring" --populate archlinux
+pacman-key --gpgdir "$keyring" --add "$repo/pers.gpg"
+pacman-key --gpgdir "$keyring" --lsign-key "$fingerprint"
+pacman-key --gpgdir "$keyring" --verify "${packages[0]}.sig" "${packages[0]}"
+pacman-key --gpgdir "$keyring" --verify "$repo/pers.db.tar.gz.sig" "$repo/pers.db.tar.gz"
+sed -i '/^[[:space:]]*GPGDir[[:space:]]*=/d' "$profile/pacman.conf"
+sed -i "/^\[options\]/a GPGDir = $keyring" "$profile/pacman.conf"
+printf '\n[pers]\nSigLevel = Required TrustedOnly\nServer = file://%s\n' "$repo" >> "$profile/pacman.conf"
+
+image="$profile/airootfs"
+mkdir -p "$image/usr/share/pixmaps" "$image/etc/calamares/branding/pers" \
+    "$image/usr/share/wallpapers/Pers/contents/images" "$image/usr/bin" \
+    "$image/etc/systemd/system/graphical.target.wants" "$image/etc/systemd/system/multi-user.target.wants" \
+    "$image/etc/sudoers.d"
+install -Dm644 overlay/etc/os-release "$image/usr/share/pers/os-release"
+rm -f -- "$image/etc/os-release"
+install -m644 assets/logo.png "$image/usr/share/pixmaps/pers-linux.png"
+install -m644 assets/logo.png "$image/etc/calamares/branding/pers/logo.png"
+rsvg-convert -w 320 -h 180 -o "$image/etc/calamares/branding/pers/mountains.png" assets/wallpaper.svg
+install -m644 assets/wallpaper.svg "$image/usr/share/wallpapers/Pers/contents/images/3840x2160.svg"
+rsvg-convert -w 3840 -h 2160 -o "$image/usr/share/wallpapers/Pers/contents/images/3840x2160.png" assets/wallpaper.svg
+install -Dm644 "$profile/grub/pers-wallpaper.png" "$image/usr/share/pers/boot/wallpaper.png"
+install -Dm644 "$repo/pers.gpg" "$image/usr/share/pacman/keyrings/pers.gpg"
+install -Dm644 "$repo/pers-trusted" "$image/usr/share/pacman/keyrings/pers-trusted"
+install -Dm644 "$repo/PERS_SIGNING_FINGERPRINT" "$image/usr/share/pers/PERS_SIGNING_FINGERPRINT"
+install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
+install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
+bash scripts/build-cursors.sh "$image/usr/share/icons/PersCursor"
+printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$image/etc/sudoers.d/10-pers-wheel"
+printf 'perslinux\n' > "$image/etc/hostname"
+if [[ -f $image/etc/shadow ]]; then
+    sed -i 's/^root:[^:]*:/root:!:/' "$image/etc/shadow"
+fi
+
+system="$image/etc/systemd/system"
+ln -sfn /usr/lib/systemd/system/sddm.service "$system/display-manager.service"
+ln -sfn /usr/lib/systemd/system/NetworkManager.service "$system/multi-user.target.wants/NetworkManager.service"
+ln -sfn /etc/systemd/system/pers-live.service "$system/graphical.target.wants/pers-live.service"
+ln -sfn /etc/systemd/system/pers-boot-check.service "$system/graphical.target.wants/pers-boot-check.service"
+ln -sfn /usr/lib/systemd/system/graphical.target "$system/default.target"
+# NetworkManager owns network interfaces; don't start conflicting releng units.
+rm -f -- "$system/getty@tty1.service.d/autologin.conf" \
+    "$system/multi-user.target.wants/sshd.service" \
+    "$system/multi-user.target.wants/iwd.service" \
+    "$system/multi-user.target.wants/systemd-networkd.service" \
+    "$system/network-online.target.wants/systemd-networkd-wait-online.service" \
+    "$system/sockets.target.wants/systemd-networkd.socket" \
+    "$system/dbus-org.freedesktop.network1.service" \
+    "$system/cloud-init.target.wants/cloud-config.service" \
+    "$system/cloud-init.target.wants/cloud-final.service" \
+    "$system/cloud-init.target.wants/cloud-init-local.service" \
+    "$system/cloud-init.target.wants/cloud-init-main.service" \
+    "$system/cloud-init.target.wants/cloud-init-network.service"
+while IFS= read -r -d '' path; do
+    printf '\nfile_permissions["%s"]="0:0:755"\n' "${path#"$image"}" >> "$profile/profiledef.sh"
+done < <(find "$image/usr/local/bin" -type f -name 'pers-*' -print0)
+printf '\nfile_permissions["/usr/bin/pers-welcome"]="0:0:755"\nfile_permissions["/etc/sudoers.d/10-pers-wheel"]="0:0:440"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
+bash -n "$profile/profiledef.sh"
+mkarchiso -v -w "$work/work" -o "$work/out" "$profile"
+images=("$work"/out/*.iso)
+(( ${#images[@]} == 1 )) || { echo 'Expected exactly one ISO.' >&2; exit 1; }
+mv -f -- "${images[0]}" "$root/out/"
+name=$(basename "${images[0]}")
+(cd "$root/out" && sha256sum "$name" > SHA256SUMS)
+install -m644 "$repo/pers.gpg" "$root/out/pers-build.gpg"
+install -m644 "$repo/PERS_SIGNING_FINGERPRINT" "$root/out/PERS_SIGNING_FINGERPRINT"
+echo "ISO ready: $root/out/$name"

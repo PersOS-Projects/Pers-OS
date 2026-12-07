@@ -1,0 +1,7 @@
+// Only the local, active Live account can launch the dedicated installer.
+polkit.addRule(function(action, subject) {
+    if (action.id === "ir.perslinux.installer" &&
+        subject.user === "perslinux" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

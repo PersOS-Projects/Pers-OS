@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenLattice",
+    "Name": "Green Lattice",
+    "Description": "A woven grid of rounded green bars",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

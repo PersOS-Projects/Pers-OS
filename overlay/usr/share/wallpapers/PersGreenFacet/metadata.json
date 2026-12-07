@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenFacet",
+    "Name": "Green Facets",
+    "Description": "Isometric shapes in soft shades of green",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

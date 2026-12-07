@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenContour",
+    "Name": "Green Contour",
+    "Description": "Fine flowing lines on deep green",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

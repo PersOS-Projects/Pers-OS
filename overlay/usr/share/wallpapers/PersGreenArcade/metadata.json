@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenArcade",
+    "Name": "Green Arcade",
+    "Description": "Layered green geometric arches",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

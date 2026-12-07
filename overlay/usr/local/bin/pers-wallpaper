@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+state="${XDG_CONFIG_HOME:-$HOME/.config}/pers"
+[[ -e $state/wallpaper-applied-v2 ]] && exit 0
+mkdir -p "$state"
+for _ in $(seq 1 45); do
+    if pgrep -u "$(id -u)" -x plasmashell >/dev/null && plasma-apply-wallpaperimage /usr/share/wallpapers/Pers/contents/images/3840x2160.png; then
+        touch "$state/wallpaper-applied-v2"
+        exit 0
+    fi
+    sleep 2
+done
+exit 1

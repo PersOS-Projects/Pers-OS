@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pers FastKeys
+Exec=/usr/bin/pers-keys
+OnlyShowIn=KDE;
+Terminal=false
+NoDisplay=true

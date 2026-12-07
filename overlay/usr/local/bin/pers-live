@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+locale-gen
+passwd -l root
+id perslinux >/dev/null 2>&1 || useradd -m -G wheel,audio,video -s /bin/bash perslinux
+echo 'perslinux:perslinux' | chpasswd
+install -d -o perslinux -g perslinux /home/perslinux/Desktop
+install -o perslinux -g perslinux -m755 /usr/share/applications/pers-installer.desktop /home/perslinux/Desktop/
+install -o perslinux -g perslinux -m755 /usr/share/applications/firefox.desktop /home/perslinux/Desktop/
+install -o perslinux -g perslinux -m755 /usr/share/applications/org.kde.konsole.desktop /home/perslinux/Desktop/

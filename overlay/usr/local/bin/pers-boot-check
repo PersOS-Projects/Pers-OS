@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only CI's no-disk VM receives this SMBIOS product name.
+[[ $(cat /sys/class/dmi/id/product_name 2>/dev/null || true) == Pers-ISO-CI ]] || exit 0
+exec > /dev/ttyS0 2>&1
+trap 'echo PERS_BOOT_FAIL' ERR
+echo "Starting Pers Linux live boot checks"
+if [[ -d /sys/firmware/efi ]]; then
+    echo PERS_BOOT_MODE=uefi
+    test -r /run/archiso/bootmnt/boot/grub/pers-wallpaper.png
+    test -r /run/archiso/bootmnt/boot/grub/grub.cfg
+else
+    echo PERS_BOOT_MODE=bios
+fi
+grep -q '^ID=perslinux$' /etc/os-release
+test -r /run/archiso/bootmnt/arch/x86_64/airootfs.sfs
+getent passwd perslinux >/dev/null
+id -nG perslinux | grep -qw wheel
+passwd -S root | grep -q '^root L '
+locale -a | grep -qi '^fa_IR\.utf8$'
+[[ $(fc-match -f '%{family[0]}' 'sans-serif:lang=fa') == Vazirmatn ]]
+[[ $(fc-match -f '%{family[0]}' 'Vazirmatn:style=Bold') == Vazirmatn ]]
+test -x /usr/bin/calamares
+test -r /usr/lib/calamares/modules/persdesktop/module.desc
+test -x /usr/local/bin/pers-configure-desktop
+test -x /usr/bin/pers-welcome
+test -r /usr/share/pixmaps/pers-linux.png
+test -r /usr/share/wallpapers/Pers/contents/images/3840x2160.svg
+test -r /usr/share/wallpapers/Pers/contents/images/3840x2160.png
+test -s /etc/calamares/branding/pers/stylesheet.qss
+test -s /etc/calamares/branding/pers/mountains.png
+shopt -s nullglob
+wallpapers=(/usr/share/wallpapers/PersGreen*)
+(( ${#wallpapers[@]} >= 8 ))
+for wallpaper in "${wallpapers[@]}"; do
+    test -s "$wallpaper/metadata.json"
+    test -s "$wallpaper/contents/images/1920x1080.jpg"
+done
+test -r /usr/share/pers/boot/wallpaper.png
+test -x /usr/bin/firefox
+test -x /usr/bin/konsole
+test -r /home/perslinux/Desktop/firefox.desktop
+test -r /home/perslinux/Desktop/org.kde.konsole.desktop
+test -x /usr/bin/pers-keys
+test -r /usr/share/icons/PersCursor/cursors/left_ptr
+test -r /usr/share/icons/PersCursor/cursors/hand2
+test -s /usr/share/pacman/keyrings/archlinux.gpg
+test -s /usr/share/pacman/keyrings/pers.gpg
+test -s /usr/share/pers/PERS_SIGNING_FINGERPRINT
+runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen /usr/bin/pers-keys --self-test
+runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen LANG=fa_IR.UTF-8 LC_ALL=fa_IR.UTF-8 /usr/bin/pers-welcome --self-test
+# Wait for SDDM to create the real Plasma session.
+for _ in $(seq 1 90); do
+    if systemctl is-active --quiet sddm && pgrep -u perslinux -x plasmashell >/dev/null && pgrep -u perslinux -x pers-keys >/dev/null && [[ -f /home/perslinux/.config/pers/wallpaper-applied-v2 ]]; then
+        # Exercise installer startup without clicking Install or attaching a disk.
+        status=0
+        timeout --kill-after=5s 20s env QT_QPA_PLATFORM=offscreen /usr/bin/calamares -d > /tmp/pers-calamares-ci.log 2>&1 || status=$?
+        cat /tmp/pers-calamares-ci.log
+        if [[ $status != 124 ]] || grep -qE 'FATAL|Required settings.conf key .* is missing' /tmp/pers-calamares-ci.log ||
+            ! grep -qE 'ViewModule .*persdesktop.*loading complete' /tmp/pers-calamares-ci.log ||
+            ! grep -qE 'CppJobModule .*shellprocess@pers-desktop.*loading complete' /tmp/pers-calamares-ci.log; then
+            echo "Calamares startup check failed (status $status)"
+            echo PERS_BOOT_FAIL
+            exit 1
+        fi
+        echo PERS_BOOT_PASS
+        exit 0
+    fi
+    sleep 2
+done
+echo 'Plasma desktop did not start'
+systemctl status sddm --no-pager || true
+journalctl -b -u sddm --no-pager -n 40 || true
+echo PERS_BOOT_FAIL
+exit 1

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenSatin",
+    "Name": "Green Satin",
+    "Description": "Sweep of mint and emerald ribbons",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

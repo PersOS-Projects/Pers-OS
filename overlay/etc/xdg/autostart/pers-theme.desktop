@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Pers Linux wallpaper
+Exec=/usr/local/bin/pers-wallpaper
+OnlyShowIn=KDE;

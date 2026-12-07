@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -d /run/archiso/bootmnt ]] || exit 1
+[[ $# == 0 ]] || exit 2
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 LANGUAGE=en QT_QPA_PLATFORM=xcb
+exec /usr/bin/calamares

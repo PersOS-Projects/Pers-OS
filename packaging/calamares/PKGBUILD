@@ -1,0 +1,45 @@
+# Pers Linux package of the upstream installer, with a pinned release checksum.
+pkgname=calamares
+pkgver=3.4.2
+pkgrel=2
+pkgdesc='Distribution-independent graphical installer for Pers Linux'
+arch=('x86_64')
+options=('!debug')
+url='https://calamares.codeberg.page/'
+license=('GPL-3.0-or-later')
+depends=(boost-libs cryptsetup dmidecode gptfdisk kconfig kcoreaddons kcrash
+         ki18n kiconthemes kparts kpmcore kservice kwidgetsaddons kxmlgui libpwquality networkmanager
+         polkit-qt6 python qt6-declarative qt6-svg qt6-imageformats rsync solid
+         squashfs-tools upower yaml-cpp xorg-setxkbmap)
+makedepends=(boost cmake extra-cmake-modules ninja python-jsonschema
+             python-yaml python-unidecode qt6-tools)
+source=("https://codeberg.org/Calamares/calamares/releases/download/v${pkgver}/calamares-${pkgver}.tar.gz")
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc')
+
+prepare() {
+    local modules="$srcdir/calamares-$pkgver/src/modules"
+    install -Dm644 "$startdir"/persdesktop/* -t "$modules/persdesktop"
+}
+
+build() {
+    cmake -S "$srcdir/calamares-$pkgver" -B "$srcdir/build" -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+      -DCMAKE_INSTALL_LIBDIR=lib -DWITH_QT6=ON -DWITH_PYTHON=ON \
+      -DWITH_PYBIND11=OFF -DBUILD_TESTING=OFF -DBUILD_APPSTREAM=OFF -DBUILD_APPDATA=OFF \
+      -DSKIP_MODULES='dracut;dracutlukscfg;dummycpp;dummyprocess;dummypython;dummypythonqt;notesqml;tracking;webview;services-openrc;zfs;zfshostid'
+    cmake --build "$srcdir/build" --parallel 3
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    install -d "$pkgdir/usr/share/calamares/modules"
+    for config in "$srcdir/calamares-$pkgver"/src/modules/*/*.conf; do
+        install -m644 "$config" "$pkgdir/usr/share/calamares/modules/"
+    done
+    for module in welcome locale keyboard persdesktop partition users summary mount unpackfs machineid localecfg fstab shellprocess initcpiocfg initcpio bootloader umount finished; do
+        test -f "$pkgdir/usr/lib/calamares/modules/$module/module.desc" || {
+            printf 'Required Calamares module missing: %s\n' "$module" >&2
+            return 1
+        }
+    done
+}

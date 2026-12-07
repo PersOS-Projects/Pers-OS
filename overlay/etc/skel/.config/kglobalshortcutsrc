@@ -1,0 +1,3 @@
+[kwin]
+Window Close=Alt+F4\tMeta+W,Alt+F4,Close Window
+Overview=Meta+O,Meta+W,Toggle Overview

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The final Calamares job runs in the installed root, after user creation.
+[[ $(findmnt -n -o FSTYPE --target /) == ext4 ]] || {
+    echo 'Refusing desktop configuration outside an ext4 installation target' >&2
+    exit 1
+}
+[[ $# == 3 ]] || exit 2
+desktop=$1
+login=$2
+username=$3
+source /usr/share/pers/desktop-packages.sh
+
+case "$desktop" in
+    plasma) session=plasma.desktop ;;
+    cosmic) session=cosmic.desktop ;;
+    gnome) session=gnome.desktop ;;
+    hyprland) session=hyprland.desktop ;;
+    xfce) session=xfce-wayland.desktop ;;
+    *) echo "Unknown desktop choice: $desktop" >&2; exit 2 ;;
+esac
+case "$login" in
+    sddm|plasmalogin|gdm|cosmic-greeter) service="$login.service" ;;
+    *) echo "Unknown login manager choice: $login" >&2; exit 2 ;;
+esac
+session_file="/usr/share/wayland-sessions/$session"
+test -s "$session_file"
+test -s "/usr/lib/systemd/system/$service"
+user_uid=$(id -u "$username")
+user_gid=$(id -g "$username")
+user_home=$(getent passwd "$username" | cut -d: -f6)
+[[ $user_uid -ge 1000 && $user_home == /home/* ]]
+
+# Install offline from packages already present on the image. Keep package
+# roots for both selections and let pacman keep any shared dependencies.
+read -ra retained_desktop <<< "${desktop_packages[$desktop]}"
+read -ra retained_login <<< "${login_packages[$login]}"
+pacman -Q -- "${retained_desktop[@]}" "${retained_login[@]}"
+declare -A retained=()
+for package in "${retained_desktop[@]}" "${retained_login[@]}"; do
+    retained[$package]=1
+done
+readarray -t candidates < <(printf '%s\n' "${desktop_packages[@]}" "${login_packages[@]}" | tr ' ' '\n' | sort -u)
+remove=()
+for package in "${candidates[@]}"; do
+    if [[ -z ${retained[$package]+yes} ]] && pacman -Qq -- "$package" >/dev/null 2>&1; then
+        remove+=("$package")
+    fi
+done
+if (( ${#remove[@]} )); then
+    pacman -Rsu --noconfirm -- "${remove[@]}"
+fi
+
+case "$login" in
+    sddm)
+        sddm_home=$(getent passwd sddm | cut -d: -f6)
+        [[ $sddm_home == /* && $sddm_home != / ]]
+        install -d -o sddm -g sddm "$sddm_home"
+        printf '[Last]\nSession=%s\nUser=%s\n' "$session" "$username" |
+            install -o sddm -g sddm -m644 /dev/stdin "$sddm_home/state.conf"
+        ;;
+    plasmalogin)
+        install -d -m755 /etc/plasmalogin.conf.d
+        printf '[Greeter]\nPreselectedSession=%s\n' "$session" > /etc/plasmalogin.conf.d/60-pers-session.conf
+        ;;
+    gdm)
+        account="/var/lib/AccountsService/users/$username"
+        install -d -m700 /var/lib/AccountsService/users
+        kwriteconfig6 --file "$account" --group User --key Session "${session%.desktop}"
+        kwriteconfig6 --file "$account" --group User --key XSession "${session%.desktop}"
+        kwriteconfig6 --file "$account" --group User --key SessionType wayland
+        chmod 600 "$account"
+        ;;
+    cosmic-greeter)
+        # COSMIC Greeter stores the desktop entry's displayed name per user.
+        session_name=$(sed -n 's/^Name=//p' "$session_file" | head -n 1)
+        [[ -n $session_name ]]
+        greeter_home=$(getent passwd cosmic-greeter | cut -d: -f6)
+        [[ $greeter_home == /* && $greeter_home != / ]]
+        state="$greeter_home/.config/cosmic/com.system76.CosmicGreeter/v1"
+        install -d -m700 -o cosmic-greeter -g cosmic-greeter "$state"
+        printf 'Some(%s)\n' "$user_uid" |
+            install -m600 -o cosmic-greeter -g cosmic-greeter /dev/stdin "$state/last_user"
+        # Quote the desktop entry as a RON string.
+        session_name=${session_name//\\/\\\\}
+        session_name=${session_name//\"/\\\"}
+        printf '{%s: (uid: %s, last_session: Some("%s"))}\n' "$user_uid" "$user_uid" "$session_name" |
+            install -m600 -o cosmic-greeter -g cosmic-greeter /dev/stdin "$state/users"
+        ;;
+esac
+# graphical.target automatically starts this alias. Only the chosen manager
+# is enabled, even when another manager is required by a desktop package.
+ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
+
+if [[ $desktop == hyprland ]]; then
+    install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
+    install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.lua "$user_home/.config/hypr/hyprland.lua"
+fi
+
+# Leave the running installer on the live ISO. Remove its package and all
+# launchers and configuration from the installed root before unmounting it.
+if pacman -Qq calamares >/dev/null 2>&1; then
+    pacman -R --noconfirm calamares
+fi
+rm -rf /etc/calamares
+rm -f /usr/bin/pers-welcome /usr/local/bin/pers-installer \
+    /usr/local/bin/pers-calamares-root /usr/local/bin/pers-installed-cleanup \
+    /usr/local/bin/pers-configure-desktop /usr/local/bin/pers-boot-check \
+    /usr/local/bin/pers-live /usr/share/pers/desktop-packages.sh \
+    /usr/share/pers/hyprland.lua

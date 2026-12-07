@@ -1,0 +1,11 @@
+[Unit]
+Description=Prepare Pers Linux live desktop
+ConditionPathExists=/run/archiso/bootmnt
+Before=display-manager.service
+After=local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pers-live
+RemainAfterExit=yes
+[Install]
+WantedBy=graphical.target

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -d /run/archiso/bootmnt ]] || exit 1
+exec /usr/bin/pers-welcome

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenHalo",
+    "Name": "Emerald Halo",
+    "Description": "An emerald ring on a dark green background",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

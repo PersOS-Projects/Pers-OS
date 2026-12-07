@@ -1,0 +1,5 @@
+[General]
+ColorScheme=BreezeDark
+AccentColor=65,190,75
+[KDE]
+LookAndFeelPackage=org.kde.breezedark.desktop

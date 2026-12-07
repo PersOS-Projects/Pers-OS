@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pers FastKeys
+Name[fa]=میانبرهای پرش
+Comment=Keyboard shortcuts cheatsheet
+Exec=/usr/bin/pers-keys --show
+Icon=preferences-desktop-keyboard-shortcut
+Terminal=false
+Categories=Settings;Utility;

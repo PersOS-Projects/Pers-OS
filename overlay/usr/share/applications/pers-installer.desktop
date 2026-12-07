@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Pers Linux
+Name[fa]=نصب پرش لینوکس
+Icon=pers-linux
+Exec=pers-installer
+Terminal=false
+Categories=System;

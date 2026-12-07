@@ -1,0 +1,11 @@
+[Unit]
+Description=Pers Linux CI live ISO smoke check
+ConditionPathExists=/run/archiso/bootmnt
+After=pers-live.service display-manager.service
+Requires=pers-live.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pers-boot-check
+TimeoutStartSec=240
+[Install]
+WantedBy=graphical.target

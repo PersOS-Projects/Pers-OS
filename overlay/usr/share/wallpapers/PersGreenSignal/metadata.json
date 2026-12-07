@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersGreenSignal",
+    "Name": "Green Signal",
+    "Description": "A flowing wave of bright green particles",
+    "Authors": [
+      {
+        "Name": "Pers Linux"
+      }
+    ]
+  }
+}

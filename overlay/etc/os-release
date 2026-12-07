@@ -1,0 +1,7 @@
+NAME="Pers Linux"
+PRETTY_NAME="Pers Linux 0.2.0"
+ID=perslinux
+ID_LIKE=arch
+VERSION_ID="0.2.0"
+BUILD_ID=rolling
+LOGO=pers-linux

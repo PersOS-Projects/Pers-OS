@@ -1,0 +1,116 @@
+name: Pers Linux ISO • build and test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pers-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Choose Git object format
+        shell: bash
+        run: |
+          case ${#GITHUB_SHA} in
+            64) echo 'GIT_DEFAULT_HASH=sha256' >> "$GITHUB_ENV" ;;
+            40) echo 'GIT_DEFAULT_HASH=sha1' >> "$GITHUB_ENV" ;;
+            *) echo 'Unexpected commit ID length' >&2; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          # Fetch the named branch: the previous run could not fetch its event SHA.
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Check source layout
+        run: bash build.sh --check
+      - name: Reclaim disk space on disposable hosted runner
+        run: |
+          df -h /
+          sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get clean
+          df -h /
+      - name: Build native Qt app and pinned Calamares package
+        run: |
+          mkdir -p build
+          docker run --rm -v "$PWD:/project:ro" -v "$PWD/build:/output" archlinux:base-devel bash -euxc '
+            pacman-key --init
+            pacman-key --populate archlinux
+            pacman -Syu --noconfirm git sudo cmake ninja qt6-base kglobalaccel gnupg
+            useradd -m builder
+            printf "builder ALL=(root) NOPASSWD: /usr/bin/pacman\n" > /etc/sudoers.d/builder
+            chmod 0440 /etc/sudoers.d/builder
+            chown builder:builder /output
+            runuser -u builder -- bash /project/scripts/build-dependencies.sh /output
+          '
+      - name: Build official Archiso-derived ISO
+        run: |
+          # The package, signatures and native binaries are already in build/.
+          # The Calamares compilation tree is no longer needed.
+          sudo rm -rf -- "$GITHUB_WORKSPACE/build/calamares-src"
+          df -h .
+          available=$(df -B1 --output=avail . | tail -n 1)
+          if (( available < 16 * 1024 * 1024 * 1024 )); then
+            echo "Insufficient free disk space for Archiso (need at least 16 GiB)" >&2
+            exit 1
+          fi
+          mkdir -p out
+          docker run --rm --privileged -v "$PWD:/project" archlinux:base-devel bash -euxc '
+            pacman-key --init
+            pacman-key --populate archlinux
+            pacman -Syu --noconfirm archiso grub syslinux mtools dosfstools librsvg ttf-dejavu xorg-xcursorgen
+            pacman -Scc --noconfirm
+            cd /project
+            bash build.sh
+          '
+          git rev-parse HEAD > out/SOURCE_COMMIT
+      - name: Verify the ISO checksum
+        working-directory: out
+        run: sha256sum --check SHA256SUMS
+      - name: Install QEMU on the runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Boot the ISO without a disk (BIOS and UEFI GRUB)
+        run: |
+          shopt -s nullglob
+          images=(out/*.iso)
+          [[ ${#images[@]} == 1 ]]
+          bash scripts/boot-test.sh "${images[0]}" boot-logs/bios bios
+          bash scripts/boot-test.sh "${images[0]}" boot-logs/uefi uefi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pers-Linux-Boot-Logs
+          path: boot-logs/
+          if-no-files-found: ignore
+      - name: Upload single ISO
+        id: iso-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pers-Linux-ISO
+          path: out/*.iso
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload verification files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pers-Linux-Verification
+          path: |
+            out/SHA256SUMS
+            out/SOURCE_COMMIT
+            out/pers-build.gpg
+            out/PERS_SIGNING_FINGERPRINT
+          retention-days: 7
+          if-no-files-found: error
+      - name: Link to the ISO download
+        env:
+          ISO_ARTIFACT_URL: ${{ steps.iso-artifact.outputs.artifact-url }}
+        run: |
+          printf '## Pers Linux ISO\n\n[Download the complete ISO](%s)\n\nExtract the ZIP to obtain one bootable ISO file.\n' "$ISO_ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
