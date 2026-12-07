@@ -86,7 +86,10 @@ public:
         side->addWidget(label("Arch Linux based\nVersion " + appVersion(), "subtitle"));
         side->addWidget(label(available() ? "Live session" : "Installed session", "eyebrow"));
         root->addWidget(rail);
-        root->addWidget(&pages_, 1);
+        // Parent-owned container: member buttons must be destroyed before
+        // Qt deletes their containing pages in QWidget's base destructor.
+        pages_ = new QStackedWidget(this);
+        root->addWidget(pages_, 1);
 
         auto *home = new QWidget;
         auto *content = new QVBoxLayout(home);
@@ -113,7 +116,7 @@ public:
         content->addWidget(&status_);
         details_.setEnabled(false);
         content->addWidget(&details_, 0, Qt::AlignLeft);
-        pages_.addWidget(scroll(home));
+        pages_->addWidget(scroll(home));
 
         auto *about = new QWidget;
         auto *info = new QVBoxLayout(about);
@@ -141,7 +144,7 @@ public:
             QDesktopServices::openUrl(QUrl("https://persos.top/"));
         });
         info->addWidget(website, 0, Qt::AlignLeft);
-        pages_.addWidget(scroll(about));
+        pages_->addWidget(scroll(about));
 
         connect(&home_, &QPushButton::clicked, this, [this] { page(0); });
         connect(&about_, &QPushButton::clicked, this, [this] { page(1); });
@@ -172,10 +175,10 @@ public:
 
     bool selfTest() {
         page(1);
-        const bool about = pages_.currentIndex() == 1 && about_.isChecked() &&
+        const bool about = pages_->currentIndex() == 1 && about_.isChecked() &&
             aboutText_->text().contains("Arch Linux based");
         page(0);
-        return about && pages_.currentIndex() == 0 && home_.isChecked() &&
+        return about && pages_->currentIndex() == 0 && home_.isChecked() &&
             title_->text() == "Make Linux yours." && !appVersion().isEmpty() &&
             install_.isEnabled() == available() && !details_.isEnabled();
     }
@@ -222,7 +225,7 @@ private:
             QFileInfo("/usr/bin/calamares").isExecutable() && QFileInfo("/usr/bin/pkexec").isExecutable();
     }
     void page(int index) {
-        pages_.setCurrentIndex(index);
+        pages_->setCurrentIndex(index);
         home_.setChecked(index == 0);
         about_.setChecked(index == 1);
     }
@@ -281,7 +284,7 @@ private:
 
     QPushButton home_{"Welcome"}, about_{"About Pers OS"};
     QPushButton install_{"Start installation"}, try_{"Continue live session"}, details_{"View installation details"};
-    QStackedWidget pages_;
+    QStackedWidget *pages_ = nullptr;
     QLabel *title_ = nullptr;
     QLabel *aboutText_ = nullptr;
     QLabel status_;
@@ -294,12 +297,16 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     app.setApplicationName("Pers Welcome");
     app.setApplicationVersion(PERS_VERSION);
-    Welcome welcome;
     if (app.arguments().contains("--self-test")) {
-        const bool ok = welcome.selfTest();
+        bool ok = false;
+        {
+            Welcome welcome;
+            ok = welcome.selfTest();
+        } // Exercise full widget destruction before reporting success.
         std::cout << (ok ? "PERS_WELCOME_PASS" : "PERS_WELCOME_FAIL") << std::endl;
         return ok ? 0 : 1;
     }
+    Welcome welcome;
     welcome.show();
     return app.exec();
 }
