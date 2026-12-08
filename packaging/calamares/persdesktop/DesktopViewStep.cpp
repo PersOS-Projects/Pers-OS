@@ -53,10 +53,25 @@ public:
         m_desktop->addItem(QStringLiteral("XFCE"), "xfce");
 
         m_login = new QComboBox;
-        m_login->addItem(tr("Plasma Login Manager (default)"), "plasmalogin");
+        m_login->addItem(tr("Plasma Login Manager"), "plasmalogin");
         m_login->addItem(QStringLiteral("SDDM"), "sddm");
         m_login->addItem(QStringLiteral("GDM"), "gdm");
         m_login->addItem(QStringLiteral("COSMIC Greeter"), "cosmic-greeter");
+
+        connect(m_desktop, &QComboBox::currentIndexChanged, this, [this](int) {
+            const QString desktop = m_desktop->currentData().toString();
+            QString recommended;
+            if (desktop == "plasma")
+                recommended = "plasmalogin";
+            else if (desktop == "cosmic")
+                recommended = "cosmic-greeter";
+            else if (desktop == "gnome")
+                recommended = "gdm";
+            else if (desktop == "xfce")
+                recommended = "sddm";
+            if (!recommended.isEmpty())
+                m_login->setCurrentIndex(m_login->findData(recommended));
+        });
 
         auto* form = new QFormLayout;
         form->addRow(tr("&Desktop environment"), m_desktop);

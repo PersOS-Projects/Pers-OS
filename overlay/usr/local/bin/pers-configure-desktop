@@ -25,8 +25,6 @@ case "$login" in
     *) echo "Unknown login manager choice: $login" >&2; exit 2 ;;
 esac
 session_file="/usr/share/wayland-sessions/$session"
-test -s "$session_file"
-test -s "/usr/lib/systemd/system/$service"
 user_uid=$(id -u "$username")
 user_gid=$(id -g "$username")
 user_home=$(getent passwd "$username" | cut -d: -f6)
@@ -52,6 +50,14 @@ if (( ${#remove[@]} )); then
     pacman -Rsu --noconfirm -- "${remove[@]}"
 fi
 
+# Validate the selected session and manager after removing unused packages.
+for required in "$session_file" "/usr/lib/systemd/system/$service"; do
+    if [[ ! -s $required ]]; then
+        printf 'Cannot configure %s with %s: missing %s\n' "$desktop" "$login" "$required" >&2
+        exit 1
+    fi
+done
+
 case "$login" in
     sddm)
         sddm_home=$(getent passwd sddm | cut -d: -f6)
@@ -73,20 +79,31 @@ case "$login" in
         chmod 600 "$account"
         ;;
     cosmic-greeter)
-        # COSMIC Greeter stores the desktop entry's displayed name per user.
+        # Reapply the packaged runtime prerequisites in the installed root.
+        for required in /etc/greetd/cosmic-greeter.toml \
+            /usr/lib/systemd/system/cosmic-greeter-daemon.service; do
+            if [[ ! -s $required ]]; then
+                printf 'COSMIC Greeter setup is missing %s\n' "$required" >&2
+                exit 1
+            fi
+        done
+        systemd-sysusers cosmic-greeter.conf
+        systemd-tmpfiles --create cosmic-greeter.conf
         session_name=$(sed -n 's/^Name=//p' "$session_file" | head -n 1)
         [[ -n $session_name ]]
         greeter_home=$(getent passwd cosmic-greeter | cut -d: -f6)
         [[ $greeter_home == /* && $greeter_home != / ]]
         state="$greeter_home/.config/cosmic/com.system76.CosmicGreeter/v1"
-        install -d -m700 -o cosmic-greeter -g cosmic-greeter "$state"
-        printf 'Some(%s)\n' "$user_uid" |
-            install -m600 -o cosmic-greeter -g cosmic-greeter /dev/stdin "$state/last_user"
-        # Quote the desktop entry as a RON string.
         session_name=${session_name//\\/\\\\}
         session_name=${session_name//\"/\\\"}
-        printf '{%s: (uid: %s, last_session: Some("%s"))}\n' "$user_uid" "$user_uid" "$session_name" |
-            install -m600 -o cosmic-greeter -g cosmic-greeter /dev/stdin "$state/users"
+        # Create every config directory as the account that will use it.
+        setpriv --reuid=cosmic-greeter --regid=cosmic-greeter --init-groups -- bash -c '
+            set -e
+            umask 077
+            mkdir -p -- "$1"
+            printf "Some(%s)\n" "$2" > "$1/last_user"
+            printf "{%s: (uid: %s, last_session: Some(\"%s\"))}\n" "$2" "$2" "$3" > "$1/users"
+        ' bash "$state" "$user_uid" "$session_name"
         ;;
 esac
 # graphical.target automatically starts this alias. Only the chosen manager
