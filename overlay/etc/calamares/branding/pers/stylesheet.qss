@@ -1,5 +1,11 @@
 /* Pers OS installer — graphite surfaces with mint controls. */
-QWidget { color: #e8f0eb; }
+/* Plain container widgets (scroll-area viewports, the navigation bar, the
+   choice-page contents) otherwise keep Qt's default light palette, which
+   shows up as white panes with unreadable light text. */
+QWidget {
+    color: #e8f0eb;
+    background-color: #111815;
+}
 QMainWindow, QDialog, #centralwidget, QStackedWidget, QScrollArea {
     background-color: #111815;
 }
@@ -102,7 +108,19 @@ QProgressBar {
     min-height: 18px;
 }
 QProgressBar::chunk { background-color: #327854; border-radius: 5px; }
-QCheckBox, QRadioButton { spacing: 8px; }
+QCheckBox, QRadioButton { spacing: 8px; background-color: transparent; }
+QScrollBar:vertical, QScrollBar:horizontal { background-color: #111815; margin: 0; border: none; }
+QScrollBar:vertical { width: 12px; }
+QScrollBar:horizontal { height: 12px; }
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: #3b5044;
+    border-radius: 5px;
+}
+QScrollBar::handle:vertical { min-height: 28px; }
+QScrollBar::handle:horizontal { min-width: 28px; }
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background-color: #52705f; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
 QToolTip {
     background-color: #27392e;
     color: #e8f0eb;
