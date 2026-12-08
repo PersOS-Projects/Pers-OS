@@ -43,6 +43,9 @@ echo "Staging the installed official Archiso releng profile: $profile"
 cp -a /usr/share/archiso/configs/releng/. "$profile/"
 cp -a overlay/. "$profile/airootfs/"
 
+# Keep the stock Archiso login message out of GDM and the installed system.
+install -m644 /dev/null "$profile/airootfs/etc/motd"
+
 # The live UEFI loader is GRUB; legacy BIOS retains the official Syslinux loader.
 # Render the exact desktop artwork to real bootloader-compatible PNGs.
 mkdir -p "$profile/grub"
