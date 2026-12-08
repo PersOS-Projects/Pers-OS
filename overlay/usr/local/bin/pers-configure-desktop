@@ -24,7 +24,14 @@ case "$login" in
     sddm|plasmalogin|gdm|cosmic-greeter) service="$login.service" ;;
     *) echo "Unknown login manager choice: $login" >&2; exit 2 ;;
 esac
-session_file="/usr/share/wayland-sessions/$session"
+# Xfce 4.20's Wayland session is experimental. SDDM can start the
+# packaged X11 session, which is the default pairing for Xfce in Pers OS.
+session_dir=/usr/share/wayland-sessions
+if [[ $desktop == xfce && $login == sddm ]]; then
+    session=xfce.desktop
+    session_dir=/usr/share/xsessions
+fi
+session_file="$session_dir/$session"
 user_uid=$(id -u "$username")
 user_gid=$(id -g "$username")
 user_home=$(getent passwd "$username" | cut -d: -f6)
