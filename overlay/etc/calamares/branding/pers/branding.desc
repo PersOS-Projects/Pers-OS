@@ -18,9 +18,9 @@ images:
   productLogo: logo.png
   productWelcome: mountains.png
 style:
-  SidebarBackground: '#18271e'
-  SidebarText: '#c2d4c7'
-  SidebarBackgroundCurrent: '#a0e2b2'
-  SidebarTextCurrent: '#102217'
+  SidebarBackground: '#171f1b'
+  SidebarText: '#c3d1c8'
+  SidebarBackgroundCurrent: '#a4e7c2'
+  SidebarTextCurrent: '#10251c'
 slideshow:
   - /etc/calamares/branding/pers/logo.png
