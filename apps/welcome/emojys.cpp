@@ -62,7 +62,10 @@ int main(int argc, char **argv) {
     grid->setGridSize(QSize(62,58));
     grid->setSpacing(3);
     grid->setUniformItemSizes(true);
-    grid->setFont(QFont("Noto Color Emoji", 26));
+    QFont emojiFont;
+    emojiFont.setFamilies({"Apple Color Emoji", "Noto Color Emoji"});
+    emojiFont.setPointSize(26);
+    grid->setFont(emojiFont);
     grid->setAccessibleName("Emoji grid");
     layout->addWidget(grid, 1);
     auto *bottom = new QHBoxLayout;

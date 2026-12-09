@@ -14,10 +14,22 @@ https://github.com/unicode-org/unicodetools/blob/main/unicodetools/data/emoji/16
 
 See UNICODE-LICENSE.txt for the data license.
 
-Pers OS uses the Noto Color Emoji package for the picker and system emoji
-fallback. Apple Color Emoji is not bundled. Emoji appearance in applications
-with their own artwork (including websites) is controlled by those applications.
-The glyphs available depend on the installed Noto version.
+Pers OS bundles Noto Color Emoji as the picker and system emoji font. When an
+iOS-style font named `Apple Color Emoji` is installed, fontconfig and Emojy's
+prefer it and fall back to Noto for glyphs it does not contain. Apple Color
+Emoji is Apple's artwork and is never bundled: it can only be put in an ISO you
+build and keep for yourself.
+
+To customize an ISO you build yourself, pass the font file to the build:
+
+```
+sudo PERS_EMOJI_FONT=/path/to/AppleColorEmoji.ttc bash build.sh
+```
+
+It is installed to `/usr/local/share/fonts/emoji/` in the live and installed
+systems. Emoji appearance in applications with their own artwork (including
+websites) is controlled by those applications. The glyphs available depend on
+the installed emoji font version.
 
 Built alongside the other Qt apps by `make packages`; `make iso` includes the
 executable, launcher, font configuration and data license in the live and

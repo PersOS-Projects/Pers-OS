@@ -111,6 +111,16 @@ install -Dm644 "$repo/PERS_SIGNING_FINGERPRINT" "$image/usr/share/pers/PERS_SIGN
 install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
 install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
+# Optional emoji artwork: PERS_EMOJI_FONT=<file> embeds the font you supply, and
+# fontconfig and Emojy's prefer it over the bundled Noto Color Emoji.
+if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
+    case ${PERS_EMOJI_FONT,,} in
+        *.ttf|*.ttc|*.otf) ;;
+        *) echo 'PERS_EMOJI_FONT must be a .ttf, .ttc or .otf file.' >&2; exit 1 ;;
+    esac
+    [[ -r $PERS_EMOJI_FONT ]] || { echo "Cannot read PERS_EMOJI_FONT: $PERS_EMOJI_FONT" >&2; exit 1; }
+    install -Dm644 "$PERS_EMOJI_FONT" "$image/usr/local/share/fonts/emoji/$(basename "$PERS_EMOJI_FONT")"
+fi
 bash scripts/build-cursors.sh "$image/usr/share/icons/PersCursor"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$image/etc/sudoers.d/10-pers-wheel"
 printf 'perslinux\n' > "$image/etc/hostname"
