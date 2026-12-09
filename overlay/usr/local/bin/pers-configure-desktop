@@ -117,16 +117,12 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
-# Use upstream defaults and the VM-aware Kitty launcher for Hyprland.
+# Pers default Hyprland configuration and the VM-aware Kitty launcher.
 if [[ $desktop == hyprland ]]; then
-    hypr_config="$user_home/.config/hypr/hyprland.lua"
+    hypr_config="$user_home/.config/hypr/hyprland.conf"
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
     if [[ ! -e $hypr_config ]]; then
-        install -m644 -o "$user_uid" -g "$user_gid" /usr/share/hypr/hyprland.lua "$hypr_config"
-    fi
-    # Load explicit layout-independent defaults after the upstream bindings.
-    if ! grep -Fxq 'dofile("/usr/share/pers/hyprland-bindings.lua")' "$hypr_config"; then
-        printf '\ndofile("/usr/share/pers/hyprland-bindings.lua")\n' >> "$hypr_config"
+        install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.conf "$hypr_config"
     fi
     # Match the menu launcher to the terminal keybinding.
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.local/share/applications"

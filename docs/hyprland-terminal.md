@@ -1,6 +1,6 @@
 # Hyprland terminal
 
-Hyprland uses Kitty on Super+Q and in the application launcher.
+Hyprland uses Kitty on Super+Q, Super+Return and in the application launcher.
 The installer retains Kitty, Mesa and XWayland. Konsole is retained by
 the other desktop choices, but not the Hyprland choice.
 

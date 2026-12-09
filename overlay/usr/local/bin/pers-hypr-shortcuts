@@ -2,24 +2,26 @@
 set -euo pipefail
 [[ $EUID != 0 ]] || { echo 'Run this as your desktop user, without sudo.' >&2; exit 1; }
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
-config="$config_dir/hyprland.lua"
-bindings=/usr/share/pers/hyprland-bindings.lua
+config="$config_dir/hyprland.conf"
+bindings=/usr/share/pers/hyprland-bindings.conf
 test -r "$bindings"
-command -v kitty >/dev/null
-command -v dolphin >/dev/null
 test -x /usr/local/bin/pers-kitty
 mkdir -p "$config_dir"
 if [[ ! -e $config ]]; then
-    install -m644 /usr/share/hypr/hyprland.lua "$config"
-fi
-line='dofile("/usr/share/pers/hyprland-bindings.lua")'
-if ! grep -Fxq "$line" "$config"; then
+    install -m644 /usr/share/pers/hyprland.conf "$config"
+else
     backup=$(mktemp "$config.before-shortcuts.XXXXXX")
     cp -p "$config" "$backup"
-    printf '\n-- Pers terminal and file manager shortcuts\n%s\n' "$line" >> "$config"
+    # The previous release loaded its shortcuts from a Lua file that Hyprland
+    # never read; drop that line before adding the real source line.
+    sed -i '/hyprland-bindings\.lua/d' "$config"
     printf 'Previous configuration saved to %s\n' "$backup"
+fi
+line='source = /usr/share/pers/hyprland-bindings.conf'
+if ! grep -Fxq "$line" "$config"; then
+    printf '\n# Pers terminal and application shortcuts\n%s\n' "$line" >> "$config"
 fi
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl reload
 fi
-echo 'Shortcuts installed: Super+Q / Super+Enter = Kitty; Super+E = Dolphin.'
+echo 'Shortcuts installed: Super+Q / Super+Return = Kitty; Super+E = Dolphin; Super+B = Firefox; Super+K = shortcut list.'
