@@ -6,6 +6,12 @@ all five desktop choices. The version is taken from the build's VERSION
 file through PERS_VERSION. It does not describe the distribution as a
 custom kernel or restrict it to one desktop.
 
+The welcome page carries the installation action plus the Pers OS website
+(https://persos.top), the PersOS-Projects organisation and the two projects
+published alongside the distribution: Afterburner for gamers and
+spotify-terminal-lyrics for people who live in a terminal. Each link opens in
+the default browser and nothing is contacted until the user activates it.
+
 The launcher keeps installation controls disabled while Calamares runs.
 It captures output, shows the actual exit code on failure, and exposes a
 read-only details dialog. Launcher output is saved under

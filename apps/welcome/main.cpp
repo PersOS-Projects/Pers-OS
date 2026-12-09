@@ -8,6 +8,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QList>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QProcess>
@@ -23,6 +24,26 @@
 namespace {
 constexpr auto liveMedia = "/run/archiso/bootmnt";
 constexpr auto installer = "/usr/local/bin/pers-calamares-root";
+constexpr auto website = "https://persos.top/";
+constexpr auto organisation = "https://github.com/PersOS-Projects";
+
+struct Project {
+    QString tag;
+    QString name;
+    QString blurb;
+    QString href;
+};
+
+QList<Project> projects() {
+    return {
+        {QStringLiteral("FOR GAMERS"), QStringLiteral("Afterburner"),
+            QStringLiteral("System tuning built for gamers."),
+            QStringLiteral("https://github.com/PersOS-Projects/Pers-Afterburner")},
+        {QStringLiteral("FOR TERMINAL PEOPLE"), QStringLiteral("spotify-terminal-lyrics"),
+            QStringLiteral("Synced lyrics inside your terminal."),
+            QStringLiteral("https://github.com/PersOS-Projects/spotify-terminal-lyrics")},
+    };
+}
 
 class Welcome final : public QWidget {
 public:
@@ -33,49 +54,79 @@ public:
         setMinimumSize(780, 560);
         resize(900, 600);
         setStyleSheet(R"(
-            QDialog { background: #101714; }
-            QWidget#welcome { background: #101714; color: #edf4ef; }
-            QLabel { color: #edf4ef; background: transparent; }
-            QLabel#brand { font-size: 23px; font-weight: 700; }
-            QLabel#title { font-size: 31px; font-weight: 700; }
-            QLabel#subtitle { font-size: 15px; color: #afc0b5; }
-            QLabel#eyebrow { color: #91dca7; font-size: 12px; font-weight: 700; }
-            QLabel#cardTitle { font-size: 16px; font-weight: 600; }
-            QLabel#body { font-size: 14px; color: #c0cec5; }
-            QLabel#status { font-size: 13px; color: #afc0b5; }
-            QFrame#rail { background: #17231c; border-radius: 14px; }
-            QFrame#card { background: #19251e; border: 1px solid #34463a; border-radius: 12px; }
-            QPushButton { color: #dce8df; background: #23332a; border: 1px solid #4a6050;
-                padding: 11px 16px; border-radius: 8px; font-size: 14px; }
-            QPushButton:hover { background: #2d4435; border-color: #9de3b0; }
-            QPushButton:focus { border: 2px solid #bceec8; }
-            QPushButton#install { background: #a0e2b2; color: #102217; border-color: #a0e2b2; font-weight: 700; }
-            QPushButton:disabled { background: #253029; color: #83948a; border-color: #39483e; }
-            QPushButton#nav { text-align: left; background: transparent; border-color: transparent; }
-            QPushButton#nav:checked { background: #304c39; border-color: #547b5e; }
-            QScrollArea { border: none; background: #101714; }
-            QScrollArea > QWidget > QWidget { background: #101714; }
-            QTextEdit { background: #101714; color: #e0eee4; border: 1px solid #547b5e; padding: 12px; }
+            QDialog { background: #0A0D12; color: #F4F7FA; }
+            QWidget#welcome { background: #0A0D12; color: #F4F7FA; }
+            QStackedWidget { background: transparent; }
+            QLabel { color: #F4F7FA; background: transparent; }
+            QLabel#brand { font-size: 20px; font-weight: 700; }
+            QLabel#title { font-size: 33px; font-weight: 700; color: #FFFFFF; }
+            QLabel#subtitle { font-size: 14px; color: #A9B6C6; }
+            QLabel#eyebrow { color: #6EE7A8; font-size: 11px; font-weight: 700; }
+            QLabel#cardTitle { font-size: 15px; font-weight: 600; color: #F4F7FA; }
+            QLabel#body { font-size: 13px; color: #A9B6C6; }
+            QLabel#note { font-size: 12px; color: #7E8C9C; }
+            QLabel#status { font-size: 12px; color: #A9B6C6; }
+            QLabel#projectTag { color: #6EE7A8; font-size: 10px; font-weight: 700; }
+            QLabel#projectName { font-size: 16px; font-weight: 600; color: #F4F7FA; }
+            QLabel#href { font-size: 11px; color: #7E8C9C; }
+            QFrame#rail { background: #0C1118; border: none; border-right: 1px solid #1B2431; }
+            QFrame#card { background: #111821; border: 1px solid #223041; border-radius: 6px; }
+            QFrame#project { background: #111821; border: 1px solid #223041; border-radius: 6px; }
+            QPushButton { color: #DCE6F0; background: transparent; border: 1px solid #35455A;
+                padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+            QPushButton:hover { background: #121B25; border-color: #6EE7A8; }
+            QPushButton:focus { border: 2px solid #9DF1C4; padding: 9px 15px; }
+            QPushButton#primary { background: #6EE7A8; color: #07130C; border-color: #6EE7A8; font-weight: 700; }
+            QPushButton#primary:hover { background: #8CF0BC; border-color: #8CF0BC; }
+            QPushButton#primary:pressed { background: #57D493; }
+            QPushButton#primary:focus { border: 2px solid #E4FFF1; padding: 9px 15px; }
+            QPushButton#primary:disabled { background: #1A232E; color: #6B7A8A; border-color: #2A3847; }
+            QPushButton:disabled { background: #141B24; color: #6B7A8A; border-color: #253140; }
+            QPushButton#nav { text-align: left; background: transparent; border: 1px solid transparent;
+                border-left: 2px solid transparent; border-radius: 4px; padding: 9px 12px;
+                font-weight: 500; color: #A9B6C6; }
+            QPushButton#nav:hover { background: #111821; color: #F4F7FA; }
+            QPushButton#nav:checked { background: #121B25; border-color: #223041;
+                border-left: 2px solid #6EE7A8; color: #F4F7FA; }
+            QPushButton#nav:focus { border: 2px solid #9DF1C4; border-left: 2px solid #6EE7A8;
+                padding: 9px 12px; }
+            QPushButton#quiet { background: transparent; border: none; padding: 4px 0; color: #6EE7A8;
+                font-size: 12px; font-weight: 600; text-align: left; }
+            QPushButton#quiet:hover { color: #A6F5CC; }
+            QPushButton#quiet:focus { border: 1px solid #9DF1C4; border-radius: 4px; padding: 3px 8px; }
+            QPushButton#quiet:disabled { color: #6B7A8A; }
+            QPushButton#projectLink { background: transparent; border: none; padding: 4px 0;
+                color: #6EE7A8; font-size: 12px; font-weight: 600; text-align: left; }
+            QPushButton#projectLink:hover { color: #A6F5CC; }
+            QPushButton#projectLink:focus { border: 1px solid #9DF1C4; border-radius: 4px;
+                padding: 3px 8px; }
+            QScrollArea { border: none; background: transparent; }
+            QScrollArea > QWidget > QWidget { background: transparent; }
+            QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
+            QScrollBar::handle:vertical { background: #263445; border-radius: 5px; min-height: 28px; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+            QTextEdit { background: #0C1118; color: #DCE6F0; border: 1px solid #35455A; padding: 10px; }
         )");
 
         auto *root = new QHBoxLayout(this);
-        root->setContentsMargins(18, 18, 24, 18);
-        root->setSpacing(28);
+        root->setContentsMargins(0, 0, 0, 0);
+        root->setSpacing(0);
         auto *rail = new QFrame;
         rail->setObjectName("rail");
-        rail->setFixedWidth(210);
+        rail->setFixedWidth(232);
         auto *side = new QVBoxLayout(rail);
-        side->setContentsMargins(20, 24, 20, 22);
-        side->setSpacing(10);
+        side->setContentsMargins(22, 26, 22, 22);
+        side->setSpacing(8);
         auto *logo = new QLabel;
         const QPixmap mark("/usr/share/pixmaps/pers-linux.png");
         if (!mark.isNull())
-            logo->setPixmap(mark.scaled(66, 66, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            logo->setPixmap(mark.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         logo->setAccessibleName("Pers OS logo");
         side->addWidget(logo);
         side->addWidget(label("Pers OS", "brand"));
         side->addWidget(label("SETUP & INFORMATION", "eyebrow"));
-        side->addSpacing(30);
+        side->addSpacing(26);
         home_.setObjectName("nav");
         about_.setObjectName("nav");
         home_.setCheckable(true);
@@ -83,7 +134,7 @@ public:
         side->addWidget(&home_);
         side->addWidget(&about_);
         side->addStretch();
-        side->addWidget(label("Arch Linux based\nVersion " + appVersion(), "subtitle"));
+        side->addWidget(label("Arch Linux based\nVersion " + appVersion(), "note"));
         side->addWidget(label(available() ? "Live session" : "Installed session", "eyebrow"));
         root->addWidget(rail);
         // Parent-owned container: member buttons must be destroyed before
@@ -93,34 +144,67 @@ public:
 
         auto *home = new QWidget;
         auto *content = new QVBoxLayout(home);
-        content->setContentsMargins(0, 20, 0, 10);
-        content->setSpacing(18);
-        content->addWidget(label("WELCOME TO PERS OS", "eyebrow"));
-        title_ = label("Make Linux yours.", "title");
+        content->setContentsMargins(30, 26, 30, 22);
+        content->setSpacing(0);
+        content->addWidget(label(available() ? "PERSOS · LIVE SESSION" : "PERSOS · INSTALL COMPLETE", "eyebrow"));
+        content->addSpacing(10);
+        title_ = label(available() ? "Try Pers OS. Install when you're ready."
+                                   : "Your machine is ready. Pick a path.", "title");
         content->addWidget(title_);
-        content->addWidget(label("Choose your desktop. Set up your system.\nMake yourself at home.", "subtitle"));
-        content->addSpacing(4);
-        content->addWidget(card("Your desktop, your choice",
-            "Choose KDE Plasma, COSMIC, GNOME, Hyprland or XFCE during installation."));
-        content->addWidget(card("A guided installation",
-            "Calamares helps you choose your language, keyboard, disk layout and user account."));
-        content->addWidget(label("Back up your files before changing partitions.\nInstalling can erase data on the selected disk.", "body"));
-        content->addStretch();
+        content->addSpacing(12);
+        auto *body = label(available()
+            ? QStringLiteral("PersOS is built in the open at persos.top. Two projects ship on this media — "
+                             "one for gamers, one for people who live in a terminal.")
+            : QStringLiteral("PersOS is built in the open at persos.top. Two projects ship alongside this "
+                             "install — one for gamers, one for people who live in a terminal."), "subtitle");
+        body->setMaximumWidth(560);
+        content->addWidget(body);
+        content->addSpacing(22);
+
+        site_.setObjectName(available() ? "site" : "primary");
+        site_.setCursor(Qt::PointingHandCursor);
+        site_.setProperty("href", QString::fromLatin1(website));
+        site_.setToolTip(QString::fromLatin1(website));
+        install_.setObjectName(available() ? "primary" : "install");
+        install_.setVisible(available());
+        try_.setText(available() ? "Continue live session" : "Continue to desktop");
         auto *actions = new QHBoxLayout;
-        install_.setObjectName("install");
-        actions->addWidget(&install_, 1);
-        actions->addWidget(&try_, 1);
+        actions->setSpacing(10);
+        actions->addWidget(&install_);
+        actions->addWidget(&site_);
+        actions->addWidget(&try_);
+        actions->addStretch();
         content->addLayout(actions);
+        content->addSpacing(14);
         status_.setObjectName("status");
         status_.setWordWrap(true);
         content->addWidget(&status_);
+        details_.setObjectName("quiet");
         details_.setEnabled(false);
+        details_.setVisible(false);
         content->addWidget(&details_, 0, Qt::AlignLeft);
+        content->addSpacing(26);
+        content->addWidget(label("EXPLORE THE ECOSYSTEM", "eyebrow"));
+        content->addSpacing(12);
+        auto *projectsRow = new QHBoxLayout;
+        projectsRow->setSpacing(12);
+        for (const Project &project : projects()) projectsRow->addWidget(projectCard(project), 1);
+        content->addLayout(projectsRow);
+        content->addSpacing(10);
+        stars_.setObjectName("quiet");
+        stars_.setCursor(Qt::PointingHandCursor);
+        stars_.setProperty("href", QString::fromLatin1(organisation));
+        stars_.setToolTip(QString::fromLatin1(organisation));
+        content->addWidget(&stars_, 0, Qt::AlignLeft);
+        content->addSpacing(18);
+        content->addWidget(label("Back up your files before changing partitions. Installing can erase "
+                                 "data on the selected disk.", "note"));
+        content->addStretch();
         pages_->addWidget(scroll(home));
 
         auto *about = new QWidget;
         auto *info = new QVBoxLayout(about);
-        info->setContentsMargins(0, 20, 0, 10);
+        info->setContentsMargins(30, 26, 30, 22);
         info->setSpacing(18);
         info->addWidget(label("ABOUT", "eyebrow"));
         info->addWidget(label("Meet Pers OS.", "title"));
@@ -137,13 +221,14 @@ public:
             "Arch Linux provides the package base. Calamares provides the installer. "
             "The welcome app uses C++ and Qt. Each upstream project keeps its own license."));
         info->addWidget(label("Pers OS " + appVersion() + " · Rolling package base\n"
-            "Experimental: test in a virtual machine before installing on a primary computer.", "body"));
+            "Experimental: test in a virtual machine before installing on a primary computer.", "note"));
         info->addStretch();
-        auto *website = new QPushButton("Visit persos.top");
-        connect(website, &QPushButton::clicked, this, [] {
-            QDesktopServices::openUrl(QUrl("https://persos.top/"));
+        auto *websiteButton = new QPushButton("Visit persos.top");
+        websiteButton->setCursor(Qt::PointingHandCursor);
+        connect(websiteButton, &QPushButton::clicked, this, [] {
+            QDesktopServices::openUrl(QUrl(QString::fromLatin1(website)));
         });
-        info->addWidget(website, 0, Qt::AlignLeft);
+        info->addWidget(websiteButton, 0, Qt::AlignLeft);
         pages_->addWidget(scroll(about));
 
         connect(&home_, &QPushButton::clicked, this, [this] { page(0); });
@@ -151,6 +236,12 @@ public:
         connect(&try_, &QPushButton::clicked, this, &QWidget::close);
         connect(&install_, &QPushButton::clicked, this, [this] { launch(); });
         connect(&details_, &QPushButton::clicked, this, [this] { showDetails(); });
+        connect(&site_, &QPushButton::clicked, this, [] {
+            QDesktopServices::openUrl(QUrl(QString::fromLatin1(website)));
+        });
+        connect(&stars_, &QPushButton::clicked, this, [] {
+            QDesktopServices::openUrl(QUrl(QString::fromLatin1(organisation)));
+        });
         process_.setProcessChannelMode(QProcess::MergedChannels);
         connect(&process_, &QProcess::readyReadStandardOutput, this, [this] { collectOutput(); });
         connect(&process_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
@@ -169,7 +260,7 @@ public:
         });
         install_.setEnabled(available());
         status_.setText(available() ? "Ready when you are. No changes are made until you confirm them in the installer."
-            : "Boot the Pers OS live ISO to install. You can still read about Pers OS here.");
+            : "Boot the Pers OS live ISO to install. Everything here stays read-only until you do.");
         page(0);
     }
 
@@ -178,9 +269,20 @@ public:
         const bool about = pages_->currentIndex() == 1 && about_.isChecked() &&
             aboutText_->text().contains("Arch Linux based");
         page(0);
+        const auto catalogue = projects();
+        const auto links = findChildren<QPushButton *>("projectLink");
+        bool ecosystem = links.size() == catalogue.size();
+        for (const Project &project : catalogue) {
+            bool found = false;
+            for (auto *link : links)
+                found = found || link->property("href").toString() == project.href;
+            ecosystem = ecosystem && found;
+        }
         return about && pages_->currentIndex() == 0 && home_.isChecked() &&
-            title_->text() == "Make Linux yours." && !appVersion().isEmpty() &&
-            install_.isEnabled() == available() && !details_.isEnabled();
+            title_->text() == "Your machine is ready. Pick a path." && !appVersion().isEmpty() &&
+            install_.isEnabled() == available() && !details_.isEnabled() &&
+            site_.property("href").toString() == website &&
+            stars_.property("href").toString() == organisation && ecosystem;
     }
 
 protected:
@@ -220,6 +322,30 @@ private:
         layout->addWidget(label(body, "body"));
         return frame;
     }
+    QFrame *projectCard(const Project &project) {
+        auto *card = new QFrame;
+        card->setObjectName("project");
+        auto *layout = new QVBoxLayout(card);
+        layout->setContentsMargins(16, 14, 16, 14);
+        layout->setSpacing(6);
+        layout->addWidget(label(project.tag, "projectTag"));
+        layout->addWidget(label(project.name, "projectName"));
+        layout->addWidget(label(project.blurb, "body"));
+        layout->addWidget(label(project.href.mid(8), "href"));
+        layout->addStretch();
+        auto *open = new QPushButton("View on GitHub");
+        open->setObjectName("projectLink");
+        open->setCursor(Qt::PointingHandCursor);
+        open->setProperty("href", project.href);
+        open->setAccessibleName("View " + project.name + " on GitHub");
+        open->setToolTip(project.href);
+        const QString href = project.href;
+        connect(open, &QPushButton::clicked, this, [href] {
+            QDesktopServices::openUrl(QUrl(href));
+        });
+        layout->addWidget(open, 0, Qt::AlignLeft);
+        return card;
+    }
     static bool available() {
         return QDir(liveMedia).exists() && QFileInfo(installer).isExecutable() &&
             QFileInfo("/usr/bin/calamares").isExecutable() && QFileInfo("/usr/bin/pkexec").isExecutable();
@@ -242,6 +368,7 @@ private:
         install_.setEnabled(available());
         try_.setEnabled(true);
         details_.setEnabled(true);
+        details_.setVisible(true);
         status_.setText(message);
     }
     void showDetails() {
@@ -268,6 +395,7 @@ private:
         install_.setEnabled(false);
         try_.setEnabled(false);
         details_.setEnabled(true);
+        details_.setVisible(true);
         output_.clear();
         const QString state = qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + "/.local/state")
             + "/pers-installer";
@@ -283,7 +411,10 @@ private:
     }
 
     QPushButton home_{"Welcome"}, about_{"About Pers OS"};
-    QPushButton install_{"Start installation"}, try_{"Continue live session"}, details_{"View installation details"};
+    QPushButton install_{"Start installation"}, try_{"Continue to desktop"},
+        details_{"View installation details"};
+    QPushButton site_{"Continue to persos.top"},
+        stars_{"Source, releases and stars at github.com/PersOS-Projects"};
     QStackedWidget *pages_ = nullptr;
     QLabel *title_ = nullptr;
     QLabel *aboutText_ = nullptr;
