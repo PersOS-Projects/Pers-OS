@@ -21,6 +21,7 @@ case "$mode" in
 esac
 accel=(-accel tcg,thread=multi)
 [[ ! -r /dev/kvm || ! -w /dev/kvm ]] || accel=(-accel kvm)
+: > "$logs/serial.log"
 qemu-system-x86_64 "${accel[@]}" "${firmware[@]}" -m 4096 -smp 2 \
     -boot order=d -cdrom "$iso" -vga virtio -display none -monitor none \
     -serial "file:$logs/serial.log" -smbios type=1,product=Pers-ISO-CI \

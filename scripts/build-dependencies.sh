@@ -12,14 +12,28 @@ ctest --test-dir "$output/native" --output-on-failure
 install -m644 "$root/packaging/calamares/PKGBUILD" "$output/calamares-src/PKGBUILD"
 install -Dm644 "$root"/packaging/calamares/persdesktop/* -t "$output/calamares-src/persdesktop"
 cd "$output/calamares-src"
-makepkg --syncdeps --noconfirm --cleanbuild --clean --force
+# Use only artifacts from this invocation, even after a local version upgrade.
+staging=$(mktemp -d "$output/.calamares-packages.XXXXXX")
+trap 'rm -rf -- "$staging"' EXIT
+mkdir "$staging/packages" "$staging/repo"
+PKGDEST="$staging/packages" makepkg --syncdeps --noconfirm --cleanbuild --clean --force
 shopt -s nullglob
-count=0
-for package in ./*.pkg.tar.zst; do
+runtime=()
+for package in "$staging/packages"/*.pkg.tar.zst; do
     package_name=$(bsdtar -xOf "$package" .PKGINFO | awk -F ' = ' '$1=="pkgname" {print $2}')
     [[ $package_name == calamares ]] || continue
-    install -m644 "$package" "$output/repo/"
-    ((count+=1))
+    runtime+=("$package")
 done
-(( count == 1 )) || { echo "Expected exactly one runtime Calamares package, found $count" >&2; exit 1; }
-bash "$root/scripts/sign-packages.sh" "$output/repo"
+(( ${#runtime[@]} == 1 )) || {
+    echo "Expected exactly one runtime Calamares package, found ${#runtime[@]}" >&2
+    exit 1
+}
+install -m644 "${runtime[0]}" "$staging/repo/"
+bash "$root/scripts/sign-packages.sh" "$staging/repo"
+
+# Publish only after both signatures have been verified.
+package_file=${runtime[0]##*/}
+mv -f -- "$staging/repo"/* "$output/repo/"
+for package in "$output/repo"/calamares-[0-9]*.pkg.tar.zst; do
+    [[ ${package##*/} == "$package_file" ]] || rm -f -- "$package" "$package.sig"
+done

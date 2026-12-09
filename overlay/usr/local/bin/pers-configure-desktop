@@ -78,7 +78,6 @@ case "$login" in
         printf '[Greeter]\nPreselectedSession=%s\n' "$session" > /etc/plasmalogin.conf.d/60-pers-session.conf
         ;;
     gdm)
-        dconf update
         account="/var/lib/AccountsService/users/$username"
         install -d -m700 /var/lib/AccountsService/users
         kwriteconfig6 --file "$account" --group User --key Session "${session%.desktop}"

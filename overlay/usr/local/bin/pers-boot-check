@@ -24,7 +24,9 @@ test -x /usr/bin/calamares
 test -r /usr/lib/calamares/modules/persdesktop/module.desc
 test -x /usr/local/bin/pers-configure-desktop
 test -x /usr/bin/pers-welcome
-test -r /usr/share/pixmaps/pers-linux.png
+test -s /usr/share/pixmaps/pers-linux.png
+test ! -s /etc/motd
+[[ $(DCONF_PROFILE=gdm dconf read /org/gnome/login-screen/logo) == "'/usr/share/pixmaps/pers-linux.png'" ]]
 test -r /usr/share/wallpapers/Pers/contents/images/3840x2160.svg
 test -r /usr/share/wallpapers/Pers/contents/images/3840x2160.png
 test -s /etc/calamares/branding/pers/stylesheet.qss
