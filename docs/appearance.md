@@ -31,6 +31,10 @@ assets/cursors into /usr/share/icons/PersCursor.
 - The theme defines and aliases every standard Xcursor name, so no desktop
   falls back to an uninstalled theme. A missing name is what leaves an XFCE or
   labwc session with no pointer at all, since neither draws a fallback arrow.
+- xf86-input-libinput is part of the ISO package list. The X server loads no
+  pointer or keyboard device without an input driver, which is why an X11
+  session (XFCE, Plasma X11) could start with no mouse pointer while the
+  Wayland greeter still responded to it.
 
 ## Fastfetch
 

@@ -13,6 +13,7 @@ qt6-wayland
 xorg-xwayland
 xorg-xauth
 xorg-server
+xf86-input-libinput
 ttf-dejavu
 noto-fonts
 noto-fonts-emoji
