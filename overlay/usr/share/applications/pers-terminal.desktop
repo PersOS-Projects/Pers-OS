@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[fa]=پایانه
+Comment=Open the terminal installed on this system
+Comment[fa]=پایانه نصب‌شده روی این سیستم را باز کنید
+Exec=pers-terminal
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=terminal;console;shell;command;
+StartupNotify=true

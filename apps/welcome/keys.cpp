@@ -43,7 +43,7 @@ QDialog *cheatSheet() {
     const Row rows[] = {
         {"FastKey + K", "Show this cheatsheet", "نمایش راهنمای میانبرها"},
         {"FastKey + W", "Close active window", "بستن پنجره فعال"},
-        {"FastKey + Return", "Open Konsole", "باز کردن ترمینال"},
+        {"FastKey + Return", "Open Terminal", "باز کردن ترمینال"},
         {"FastKey + B", "Open Firefox", "باز کردن مرورگر"},
         {"FastKey + O", "Overview of windows", "نمای کلی پنجره‌ها"},
         {"FastKey + L", "Lock screen", "قفل صفحه"},
@@ -100,7 +100,7 @@ int main(int argc, char **argv) {
         sheet->raise();
         sheet->activateWindow();
     });
-    bind("terminal", "Open Konsole", "Meta+Return", [] { launch("/usr/bin/konsole"); });
+    bind("terminal", "Open Terminal", "Meta+Return", [] { launch("/usr/local/bin/pers-terminal"); });
     bind("browser", "Open Firefox", "Meta+B", [] { launch("/usr/bin/firefox"); });
     return app.exec();
 }

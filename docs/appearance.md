@@ -18,6 +18,20 @@ The wallpaper helper runs at first login separately for each desktop.
 It records success under ~/.config/pers/appearance-v3-DESKTOP and will not
 reset the wallpaper on each login. Hyprland does not run the Pers appearance helper. Existing user customization is retained after initialization.
 
+## Cursor
+
+Every desktop uses PersCursor, the black arrow with a white outline built from
+assets/cursors into /usr/share/icons/PersCursor.
+
+- Plasma records it in kcminputrc, XFCE in the xsettings channel
+  (Gtk/CursorThemeName and Gtk/CursorThemeSize), and GTK 3 and GTK 4 apps in
+  settings.ini.
+- /etc/environment exports XCURSOR_THEME=PersCursor and XCURSOR_SIZE=24, which
+  is what the labwc Wayland session and non-GTK toolkits read.
+- The theme defines and aliases every standard Xcursor name, so no desktop
+  falls back to an uninstalled theme. A missing name is what leaves an XFCE or
+  labwc session with no pointer at all, since neither draws a fallback arrow.
+
 ## Fastfetch
 
 Run fastfetch in any terminal. Shared and new-user configs use the Pers ASCII

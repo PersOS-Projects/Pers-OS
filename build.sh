@@ -10,6 +10,9 @@ check() {
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
                 apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
+                overlay/etc/environment overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
+                overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
+                overlay/usr/share/applications/pers-terminal.desktop \
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
                 overlay/etc/calamares/branding/pers/stylesheet.qss \
                 overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \

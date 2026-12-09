@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+# Start whichever terminal this edition keeps: Kitty with its VM compatibility
+# wrapper on Hyprland, Konsole on Plasma, Xfce's own terminal on Xfce.
+for terminal in /usr/local/bin/pers-kitty /usr/bin/konsole /usr/bin/xfce4-terminal; do
+    if [[ -x $terminal ]]; then
+        exec "$terminal" "$@"
+    fi
+done
+echo 'No terminal emulator is installed: install kitty, konsole or xfce4-terminal.' >&2
+exit 127
