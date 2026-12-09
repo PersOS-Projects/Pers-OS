@@ -24,4 +24,4 @@ fi
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl reload
 fi
-echo 'Shortcuts installed: Super+Q / Super+Return = Kitty; Super+E = Dolphin; Super+B = Firefox; Super+K = shortcut list.'
+echo 'Shortcuts installed: Super+Q / Super+Return = Kitty; Super+E = Dolphin; Super+B = Firefox; Super+D = launcher; Super+K = shortcut list.'

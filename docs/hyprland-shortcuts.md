@@ -6,7 +6,8 @@ user has no config yet; that file ends with a source line for
 /usr/share/pers/hyprland-bindings.conf, which holds the Pers keys:
 
 - Super+Return and Super+Q open Kitty through pers-kitty.
-- Super+E opens Dolphin, Super+B Firefox, Super+K the shortcut list.
+- Super+E opens Dolphin, Super+B Firefox, Super+K the shortcut list,
+  Super+D the hyprlauncher application launcher.
 - Alt+Return and Alt+Q open Kitty too, for hosts that keep the Windows key.
 
 The app keys are sourced last, so they replace the upstream defaults bound to
