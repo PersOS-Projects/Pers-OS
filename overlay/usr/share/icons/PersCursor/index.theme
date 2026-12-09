@@ -1,4 +1,4 @@
 [Icon Theme]
 Name=Pers Cursor
 Comment=Original high-contrast black and white cursor theme
-Inherits=breeze_cursors
+Inherits=breeze_cursors,Adwaita

@@ -279,7 +279,9 @@ public:
             ecosystem = ecosystem && found;
         }
         return about && pages_->currentIndex() == 0 && home_.isChecked() &&
-            title_->text() == "Your machine is ready. Pick a path." && !appVersion().isEmpty() &&
+            title_->text() == (available() ? "Try Pers OS. Install when you're ready."
+                                           : "Your machine is ready. Pick a path.") &&
+            !appVersion().isEmpty() &&
             install_.isEnabled() == available() && !details_.isEnabled() &&
             site_.property("href").toString() == website &&
             stars_.property("href").toString() == organisation && ecosystem;

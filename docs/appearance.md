@@ -44,8 +44,8 @@ mark and green keys. The art is installed as
 looks up, so the default config and the explicit flag print the same logo.
 It is plain text: fastfetch prints it without colours or image protocols.
 
-The logo is 39 lines tall and 72 columns wide, so use a window of at least
-that size to see it fully.
+The logo is 18 lines tall and 49 columns wide, the same height as the Arch
+logo fastfetch prints, so it fits a window of that size.
 
 The defaults are included by the next ISO build. Updating a source checkout
 does not modify an already installed desktop or an existing user account.
