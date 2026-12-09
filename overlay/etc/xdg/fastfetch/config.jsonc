@@ -1,15 +1,9 @@
 {
   "logo": {
-    "type": "chafa",
-    "source": "/usr/share/pixmaps/pers-fastfetch.png",
-    "width": 32,
-    "height": 18,
+    "type": "file",
+    "source": "pers",
     "padding": {
-      "right": 3
-    },
-    "chafa": {
-      "symbols": "block",
-      "canvasMode": "TRUECOLOR"
+      "right": 2
     }
   },
   "display": {

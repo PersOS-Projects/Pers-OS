@@ -20,12 +20,14 @@ reset the wallpaper on each login. Hyprland does not run the Pers appearance hel
 
 ## Fastfetch
 
-Run fastfetch in any terminal. Shared and new-user configs use the uploaded
-Pers mountain logo, rendered with Chafa character cells, and green keys.
-The image is installed as /usr/share/pixmaps/pers-fastfetch.png.
-This works without terminal-specific image protocols. Character-cell
-rendering is an approximation of the image, rather than a full-resolution
-PNG in a terminal.
+Run fastfetch in any terminal. Shared and new-user configs use the Pers ASCII
+mark and green keys. The art is installed as
+/usr/share/fastfetch/logos/pers, which is also what `fastfetch --logo pers`
+looks up, so the default config and the explicit flag print the same logo.
+It is plain text: fastfetch prints it without colours or image protocols.
+
+The logo is 39 lines tall and 72 columns wide, so use a window of at least
+that size to see it fully.
 
 The defaults are included by the next ISO build. Updating a source checkout
 does not modify an already installed desktop or an existing user account.
