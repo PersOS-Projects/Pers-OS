@@ -122,16 +122,3 @@ done
 gh_run release upload "$tag" "$staging/PARTS_SHA256SUMS" --clobber
 
 echo "Published $name ($size bytes in $parts parts) to $release_url"
-if [[ -n ${GITHUB_STEP_SUMMARY:-} ]] && (( ! dry_run )); then
-    {
-        echo '## Pers Linux ISO'
-        echo
-        echo "[Download the $name build]($release_url) — $parts part(s) plus checksums."
-        echo
-        echo '```sh'
-        echo 'sha256sum --check PARTS_SHA256SUMS'
-        echo "cat \"$name\".part-* > \"$name\""
-        echo 'sha256sum --check SHA256SUMS'
-        echo '```'
-    } >>"$GITHUB_STEP_SUMMARY"
-fi

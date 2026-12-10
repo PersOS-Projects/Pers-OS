@@ -60,9 +60,9 @@ make boot-test ISO=out/pers-linux-0.2.0-x86_64.iso BOOT_MODE=uefi
 
 ## CI and ISO downloads
 
-Every push to main builds the C++ app and Calamares, creates an ISO, checks its checksum, and boots it in both BIOS and UEFI QEMU with no virtual disk attached. The smoke checks detect the actual Plasma session, test the English welcome app, and verify that the Firefox and Konsole launchers are available. Only builds that pass the live boot checks are published. Actions artifact storage is 500 MB on a free private repository and a single release asset must be under 2 GiB, while the ISO is about 2.9 GB: the workflow therefore uploads nothing to Actions artifacts and publishes the ISO on one rolling release instead, split into parts of 1900 MiB each. Release assets do not count against the artifact quota. The workflow needs `contents: write` for the release only.
+Every push to main builds the C++ app and Calamares, creates an ISO, verifies its checksum, and boots it in BIOS and UEFI QEMU. After those checks pass, Actions uploads one raw `.iso` artifact for direct download (no ZIP and no parts). The artifact link in the successful run summary requires GitHub sign-in and is retained for 7 days. A rolling `iso-latest` release remains available as a longer-term mirror, but its large ISO is split into parts under GitHub's 2 GiB release-asset limit.
 
-Download from the `iso-latest` release, verify the parts, concatenate them, and verify the ISO:
+For the direct single-file download, open the [latest ISO workflow runs](https://github.com/PersOS-Projects/Pers-OS/actions/workflows/iso.yml), select the latest successful run, and click its ISO artifact. For the release mirror, download all ISO parts from the [`iso-latest` release](https://github.com/PersOS-Projects/Pers-OS/releases/tag/iso-latest), then verify and join them:
 
 ```sh
 sha256sum --check PARTS_SHA256SUMS
@@ -70,10 +70,11 @@ cat pers-linux-*.iso.part-* > pers-linux.iso
 sha256sum --check SHA256SUMS
 ```
 
-The release also carries `SHA256SUMS`, `SOURCE_COMMIT` and `boot-logs.zip` with both QEMU serial logs. The run summary links to it.
+The release also carries `SHA256SUMS`, `SOURCE_COMMIT` and `boot-logs.zip` with both QEMU serial logs.
 
 - [Builds and logs](https://github.com/PersOS-Projects/Pers-OS/actions)
-- [Latest ISO build](https://github.com/PersOS-Projects/Pers-OS/releases/tag/iso-latest)
+- [Latest ISO workflow runs](https://github.com/PersOS-Projects/Pers-OS/actions/workflows/iso.yml)
+- [Longer-term release mirror](https://github.com/PersOS-Projects/Pers-OS/releases/tag/iso-latest)
 
 ## Layout
 
