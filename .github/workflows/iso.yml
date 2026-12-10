@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: pers-iso-${{ github.ref }}
   cancel-in-progress: true
@@ -83,34 +83,13 @@ jobs:
           [[ ${#images[@]} == 1 ]]
           bash scripts/boot-test.sh "${images[0]}" boot-logs/bios bios
           bash scripts/boot-test.sh "${images[0]}" boot-logs/uefi uefi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Pers-Linux-Boot-Logs
-          path: boot-logs/
-          if-no-files-found: ignore
-      - name: Upload single ISO
-        id: iso-artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Pers-Linux-ISO
-          path: out/*.iso
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
-      - name: Upload verification files
-        uses: actions/upload-artifact@v4
-        with:
-          name: Pers-Linux-Verification
-          path: |
-            out/SHA256SUMS
-            out/SOURCE_COMMIT
-            out/pers-build.gpg
-            out/PERS_SIGNING_FINGERPRINT
-          retention-days: 7
-          if-no-files-found: error
+      - name: Publish the ISO, checksums and boot logs as release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release.sh out release boot-logs
       - name: Link to the ISO download
         env:
-          ISO_ARTIFACT_URL: ${{ steps.iso-artifact.outputs.artifact-url }}
+          RELEASE_TAG: iso-latest
         run: |
-          printf '## Pers Linux ISO\n\n[Download the complete ISO](%s)\n\nExtract the ZIP to obtain one bootable ISO file.\n' "$ISO_ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+          printf '## Pers Linux ISO\n\n[Download the latest ISO build](%s/%s/releases/tag/%s)\n\nThe release carries the ISO split into < 2 GiB parts, `PARTS_SHA256SUMS`, `SHA256SUMS`, the signing key and the boot logs. Release assets are not counted against the Actions artifact storage quota.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >>"$GITHUB_STEP_SUMMARY"
