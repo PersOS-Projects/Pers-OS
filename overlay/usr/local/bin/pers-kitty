@@ -18,10 +18,8 @@ fi
 vm=$(systemd-detect-virt --vm 2>/dev/null || true)
 printf '\n[%s] Kitty launch; virtualization=%s\n' "$(date -Is)" "$vm" >&2
 if [[ $vm == vmware ]]; then
-    # Keep one renderer process; new launches request windows in that process.
-    exec env LIBGL_ALWAYS_SOFTWARE=true /usr/bin/kitty \
-        --single-instance --instance-group pers-hyprland-vmware \
-        --override linux_display_server=x11 \
-        --override env=LIBGL_ALWAYS_SOFTWARE "$@"
+    # Keep VMware's virtual GPU workaround without forcing X11 or forwarding
+    # launches to a single Kitty process that can immediately exit.
+    exec env LIBGL_ALWAYS_SOFTWARE=true /usr/bin/kitty "$@"
 fi
-exec /usr/bin/kitty --single-instance --instance-group pers-hyprland "$@"
+exec /usr/bin/kitty "$@"

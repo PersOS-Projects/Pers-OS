@@ -124,6 +124,11 @@ if [[ $desktop == hyprland ]]; then
     if [[ ! -e $hypr_config ]]; then
         install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.conf "$hypr_config"
     fi
+    kitty_config_dir="$user_home/.config/kitty"
+    install -d -m755 -o "$user_uid" -g "$user_gid" "$kitty_config_dir"
+    if [[ ! -e $kitty_config_dir/kitty.conf ]]; then
+        install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/kitty.conf "$kitty_config_dir/kitty.conf"
+    fi
     # Match the menu launcher to the terminal keybinding.
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.local/share/applications"
     install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/kitty.desktop "$user_home/.local/share/applications/kitty.desktop"

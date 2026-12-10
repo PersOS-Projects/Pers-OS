@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $EUID != 0 ]]; then
+    exec sudo -- "$0" "$@"
+fi
+
+username=${SUDO_USER:-}
+[[ -n $username && $username != root ]] || {
+    echo 'Run this from your desktop user with sudo.' >&2
+    exit 1
+}
+user_home=$(getent passwd "$username" | cut -d: -f6)
+user_group=$(id -gn "$username")
+[[ $user_home == /home/* && -d $user_home ]] || {
+    echo "Could not find the home directory for $username." >&2
+    exit 1
+}
+
+packages=(hyprland kitty hyprlauncher dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
+pacman -S --noconfirm "${packages[@]}"
+
+config_dir="$user_home/.config/hypr"
+config="$config_dir/hyprland.conf"
+kitty_dir="$user_home/.config/kitty"
+kitty_config="$kitty_dir/kitty.conf"
+backup_suffix=$(date +%Y%m%d-%H%M%S)
+
+install -d -o "$username" -g "$user_group" -m755 "$config_dir" "$kitty_dir"
+if [[ -e $config ]]; then
+    cp -a -- "$config" "$config.$backup_suffix.bak"
+fi
+install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprland.conf "$config"
+if [[ -e $kitty_config ]]; then
+    cp -a -- "$kitty_config" "$kitty_config.$backup_suffix.bak"
+fi
+install -o "$username" -g "$user_group" -m644 /usr/share/pers/kitty.conf "$kitty_config"
+
+echo "Reinstalled Hyprland, Kitty, and Hyprlauncher. Restart and select the Hyprland session."
