@@ -124,6 +124,13 @@ if [[ $desktop == hyprland ]]; then
     if [[ ! -e $hypr_config ]]; then
         install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.conf "$hypr_config"
     fi
+    for config_name in hyprpaper.conf hyprlock.conf; do
+        source_config="/usr/share/pers/$config_name"
+        destination_config="$user_home/.config/hypr/$config_name"
+        if [[ ! -e $destination_config ]]; then
+            install -m644 -o "$user_uid" -g "$user_gid" "$source_config" "$destination_config"
+        fi
+    done
     kitty_config_dir="$user_home/.config/kitty"
     install -d -m755 -o "$user_uid" -g "$user_gid" "$kitty_config_dir"
     if [[ ! -e $kitty_config_dir/kitty.conf ]]; then

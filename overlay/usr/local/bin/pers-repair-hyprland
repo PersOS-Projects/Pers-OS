@@ -17,7 +17,7 @@ user_group=$(id -gn "$username")
     exit 1
 }
 
-packages=(hyprland kitty hyprlauncher dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
+packages=(hyprland kitty hyprlauncher hyprpaper hyprlock dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
 pacman -S --noconfirm "${packages[@]}"
 
 config_dir="$user_home/.config/hypr"
@@ -31,6 +31,8 @@ if [[ -e $config ]]; then
     cp -a -- "$config" "$config.$backup_suffix.bak"
 fi
 install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprland.conf "$config"
+install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprpaper.conf "$config_dir/hyprpaper.conf"
+install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprlock.conf "$config_dir/hyprlock.conf"
 if [[ -e $kitty_config ]]; then
     cp -a -- "$kitty_config" "$kitty_config.$backup_suffix.bak"
 fi

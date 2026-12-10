@@ -44,6 +44,14 @@ test -x /usr/bin/konsole
 test -r /home/perslinux/Desktop/firefox.desktop
 test -r /home/perslinux/Desktop/org.kde.konsole.desktop
 test -x /usr/bin/pers-keys
+test -x /usr/bin/hyprpaper
+test -x /usr/bin/hyprlock
+test -s /usr/share/pers/hyprland.conf
+test -s /usr/share/pers/hyprpaper.conf
+test -s /usr/share/pers/hyprlock.conf
+grep -Fq 'bind = $mainMod, M, exec, hyprlock' /usr/share/pers/hyprland.conf
+grep -Fq 'path = /usr/share/wallpapers/Pers/contents/images/3840x2160.png' /usr/share/pers/hyprpaper.conf
+grep -Fq 'path = /usr/share/wallpapers/Pers/contents/images/3840x2160.png' /usr/share/pers/hyprlock.conf
 test -r /usr/share/icons/PersCursor/cursors/left_ptr
 test -r /usr/share/icons/PersCursor/cursors/hand2
 test -s /usr/share/pacman/keyrings/archlinux.gpg
