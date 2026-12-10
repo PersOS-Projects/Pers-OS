@@ -29,9 +29,10 @@ done
     exit 1
 }
 install -m644 "${runtime[0]}" "$staging/repo/"
-bash "$root/scripts/sign-packages.sh" "$staging/repo"
+# Unsigned local repository: repo-add only writes the database, no key involved.
+repo-add "$staging/repo/pers.db.tar.gz" "$staging/repo/${runtime[0]##*/}"
 
-# Publish only after both signatures have been verified.
+# Publish the package and its fresh database together.
 package_file=${runtime[0]##*/}
 mv -f -- "$staging/repo"/* "$output/repo/"
 for package in "$output/repo"/calamares-[0-9]*.pkg.tar.zst; do

@@ -41,7 +41,7 @@ jobs:
           docker run --rm -v "$PWD:/project:ro" -v "$PWD/build:/output" archlinux:base-devel bash -euxc '
             pacman-key --init
             pacman-key --populate archlinux
-            pacman -Syu --noconfirm git sudo cmake ninja qt6-base kglobalaccel gnupg
+            pacman -Syu --noconfirm git sudo cmake ninja qt6-base kglobalaccel
             useradd -m builder
             printf "builder ALL=(root) NOPASSWD: /usr/bin/pacman\n" > /etc/sudoers.d/builder
             chmod 0440 /etc/sudoers.d/builder
@@ -50,7 +50,7 @@ jobs:
           '
       - name: Build official Archiso-derived ISO
         run: |
-          # The package, signatures and native binaries are already in build/.
+          # The package, repository database and native binaries are already in build/.
           # The Calamares compilation tree is no longer needed.
           sudo rm -rf -- "$GITHUB_WORKSPACE/build/calamares-src"
           df -h .
@@ -66,7 +66,7 @@ jobs:
             pacman -Syu --noconfirm archiso grub syslinux mtools dosfstools librsvg ttf-dejavu xorg-xcursorgen
             pacman -Scc --noconfirm
             cd /project
-            bash build.sh
+            bash build-iso.sh
           '
           git rev-parse HEAD > out/SOURCE_COMMIT
       - name: Verify the ISO checksum
@@ -91,5 +91,5 @@ jobs:
         env:
           RELEASE_TAG: iso-latest
         run: |
-          printf '## Pers Linux ISO\n\n[Download the latest ISO build](%s/%s/releases/tag/%s)\n\nThe release carries the ISO split into < 2 GiB parts, `PARTS_SHA256SUMS`, `SHA256SUMS`, the signing key and the boot logs. Release assets are not counted against the Actions artifact storage quota.\n' \
+          printf '## Pers Linux ISO\n\n[Download the latest ISO build](%s/%s/releases/tag/%s)\n\nThe release carries the ISO split into < 2 GiB parts, `PARTS_SHA256SUMS`, `SHA256SUMS` and the boot logs. Release assets are not counted against the Actions artifact storage quota.\n' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >>"$GITHUB_STEP_SUMMARY"

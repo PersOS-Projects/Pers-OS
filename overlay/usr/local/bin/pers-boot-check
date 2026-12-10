@@ -47,8 +47,6 @@ test -x /usr/bin/pers-keys
 test -r /usr/share/icons/PersCursor/cursors/left_ptr
 test -r /usr/share/icons/PersCursor/cursors/hand2
 test -s /usr/share/pacman/keyrings/archlinux.gpg
-test -s /usr/share/pacman/keyrings/pers.gpg
-test -s /usr/share/pers/PERS_SIGNING_FINGERPRINT
 runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen /usr/bin/pers-keys --self-test
 runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen LANG=fa_IR.UTF-8 LC_ALL=fa_IR.UTF-8 /usr/bin/pers-welcome --self-test
 # Wait for SDDM to create the real Plasma session.

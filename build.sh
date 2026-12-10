@@ -5,7 +5,7 @@ cd "$root"
 
 check() {
     local path
-    for path in build.sh built.sh scripts/*.sh packaging/calamares/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
+    for path in build.sh built.sh build-iso.sh scripts/*.sh packaging/calamares/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
         bash -n "$path"
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
@@ -24,9 +24,21 @@ check() {
     echo "Pers Linux source checks passed."
 }
 check
-[[ ${1:-} != --check ]] || exit 0
-[[ ${1:-} == "" ]] || { echo "Usage: $0 [--check]" >&2; exit 2; }
+iso_only=0
+case ${1:-} in
+    --check) exit 0 ;;
+    "") ;;
+    --iso-only)
+        (( $# == 1 )) || { echo "Usage: $0 [--check|--iso-only]" >&2; exit 2; }
+        iso_only=1
+        ;;
+    *) echo "Usage: $0 [--check|--iso-only]" >&2; exit 2 ;;
+esac
 if [[ $EUID != 0 ]]; then
+    if (( iso_only )); then
+        # Only mkarchiso needs root; nothing is compiled in this mode.
+        exec sudo bash "$0" --iso-only
+    fi
     # Package compilation must run as a normal user; only mkarchiso needs root.
     bash scripts/build-dependencies.sh
     exec sudo bash "$0"
@@ -35,6 +47,12 @@ command -v mkarchiso >/dev/null
 command -v rsvg-convert >/dev/null || { echo 'Install librsvg on the Archiso build host.' >&2; exit 1; }
 command -v grub-mkfont >/dev/null
 command -v xcursorgen >/dev/null || { echo 'Install xorg-xcursorgen on the Archiso build host.' >&2; exit 1; }
+# pacman verifies every official Arch package during mkarchiso, and a stale
+# archlinux-keyring is the usual cause of "invalid or corrupted package (PGP
+# signature)". Refresh the keyring package and trust the Arch master keys; this
+# is offline once the sync database is there and no keyserver is contacted.
+pacman -Sy --needed --noconfirm archlinux-keyring
+bash overlay/usr/local/bin/pers-pacman-keys
 version=$(< VERSION)
 repo="$root/build/repo"
 shopt -s nullglob
@@ -62,8 +80,8 @@ build_unprivileged() {
     packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
 }
 
-if (( ${#packages[@]} != 1 )) || [[ ! -x $root/build/native/pers-welcome ]] \
-    || [[ ! -x $root/build/native/pers-keys ]] || [[ ! -x $root/build/native/pers-emojys ]]; then
+if (( ! iso_only )) && { (( ${#packages[@]} != 1 )) || [[ ! -x $root/build/native/pers-welcome ]] \
+    || [[ ! -x $root/build/native/pers-keys ]] || [[ ! -x $root/build/native/pers-emojys ]]; }; then
     build_unprivileged
 fi
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
@@ -106,26 +124,10 @@ printf '%s\n' "${desktop_packages[@]}" "${login_packages[@]}" | tr ' ' '\n' >> "
 printf '\ncalamares\n' >> "$profile/packages.x86_64"
 awk 'NF && $1 !~ /^#/ && $1 != "cloud-init" && !seen[$1]++ {print $1}' "$profile/packages.x86_64" > "$work/package-list"
 install -m644 "$work/package-list" "$profile/packages.x86_64"
-for artifact in pers.gpg pers-trusted PERS_SIGNING_FINGERPRINT pers.db.tar.gz.sig; do
-    [[ -s $repo/$artifact ]] || { echo "Missing signing artifact $artifact" >&2; exit 1; }
-done
-fingerprint=$(< "$repo/PERS_SIGNING_FINGERPRINT")
-[[ $fingerprint =~ ^[A-F0-9]{40}$ ]]
-actual=$(gpg --batch --show-keys --with-colons "$repo/pers.gpg" | awk -F: '$1=="fpr" && !seen++ {print $10}')
-[[ $actual == "$fingerprint" ]]
-# Keep the host's personal pacman trust unchanged: use a dedicated build
-# keyring populated from the signed official Arch keyring and the Pers key.
-keyring="$work/pacman-keyring"
-install -d -m700 "$keyring"
-pacman-key --gpgdir "$keyring" --init
-pacman-key --gpgdir "$keyring" --populate archlinux
-pacman-key --gpgdir "$keyring" --add "$repo/pers.gpg"
-pacman-key --gpgdir "$keyring" --lsign-key "$fingerprint"
-pacman-key --gpgdir "$keyring" --verify "${packages[0]}.sig" "${packages[0]}"
-pacman-key --gpgdir "$keyring" --verify "$repo/pers.db.tar.gz.sig" "$repo/pers.db.tar.gz"
-sed -i '/^[[:space:]]*GPGDir[[:space:]]*=/d' "$profile/pacman.conf"
-sed -i "/^\[options\]/a GPGDir = $keyring" "$profile/pacman.conf"
-printf '\n[pers]\nSigLevel = Required TrustedOnly\nServer = file://%s\n' "$repo" >> "$profile/pacman.conf"
+[[ -s $repo/pers.db.tar.gz ]] || { echo 'Missing local repository database pers.db.tar.gz' >&2; exit 1; }
+# The local Pers repository is unsigned, so it needs no Pers key, keyring or
+# keyserver. Official Arch packages keep their own signatures and keyring.
+printf '\n[pers]\nSigLevel = Never\nServer = file://%s\n' "$repo" >> "$profile/pacman.conf"
 
 image="$profile/airootfs"
 mkdir -p "$image/usr/share/pixmaps" "$image/etc/calamares/branding/pers" \
@@ -140,9 +142,6 @@ rsvg-convert -w 320 -h 180 -o "$image/etc/calamares/branding/pers/mountains.png"
 install -m644 assets/wallpaper.svg "$image/usr/share/wallpapers/Pers/contents/images/3840x2160.svg"
 rsvg-convert -w 3840 -h 2160 -o "$image/usr/share/wallpapers/Pers/contents/images/3840x2160.png" assets/wallpaper.svg
 install -Dm644 "$profile/grub/pers-wallpaper.png" "$image/usr/share/pers/boot/wallpaper.png"
-install -Dm644 "$repo/pers.gpg" "$image/usr/share/pacman/keyrings/pers.gpg"
-install -Dm644 "$repo/pers-trusted" "$image/usr/share/pacman/keyrings/pers-trusted"
-install -Dm644 "$repo/PERS_SIGNING_FINGERPRINT" "$image/usr/share/pers/PERS_SIGNING_FINGERPRINT"
 install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
 install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
@@ -190,7 +189,7 @@ printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profi
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"
-# Explicitly select the configuration containing the verified Pers build key.
+# Explicitly select the configuration that adds the local [pers] repository.
 # mkarchiso otherwise defaults to the host /etc/pacman.conf.
 mkarchiso -v -C "$profile/pacman.conf" -w "$work/work" -o "$work/out" "$profile"
 images=("$work"/out/*.iso)
@@ -198,6 +197,4 @@ images=("$work"/out/*.iso)
 mv -f -- "${images[0]}" "$root/out/"
 name=$(basename "${images[0]}")
 (cd "$root/out" && sha256sum "$name" > SHA256SUMS)
-install -m644 "$repo/pers.gpg" "$root/out/pers-build.gpg"
-install -m644 "$repo/PERS_SIGNING_FINGERPRINT" "$root/out/PERS_SIGNING_FINGERPRINT"
 echo "ISO ready: $root/out/$name"

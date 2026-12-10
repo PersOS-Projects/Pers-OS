@@ -33,7 +33,12 @@ The individual steps are still available:
 make check
 make packages   # unprivileged source build + C++ welcome and shortcut tests
 make iso        # builds packages as your user, then asks sudo for the Archiso step only
+make iso-only   # ISO only: packages nothing, uses the artifacts in build/
 ```
+
+`./build-iso.sh` (or `make iso-only`) compiles nothing at all: it requires the native apps and the Calamares package already in `build/`, then runs only the Archiso step, so a rebuild after an ISO-side change takes minutes instead of a full compile. `./built.sh` remains the one-command path from a clean clone.
+
+pacman keys need no setup and no keyserver: `build.sh` refreshes `archlinux-keyring` and trusts the official Arch master keys on the build host, `overlay/usr/local/bin/pers-pacman-keys` bakes a populated keyring into the live image, and the installer re-runs it in the installed system. Only the local `[pers]` repository is unsigned (`SigLevel = Never`).
 
 Running `./build.sh` as root works too: it installs the missing build dependencies and compiles the packages as the repository's owner (makepkg never runs as root), then runs mkarchiso.
 
@@ -41,17 +46,9 @@ The Calamares recipe downloads a pinned upstream release with SHA-256 verificati
 
 ## Package trust and signing
 
-Arch packages retain their original signatures and official Arch keyring. Pers's locally built Calamares package and repository database are signed with a separate Pers key, with required signatures enforced on the local repository. The public key and fingerprint ship with the ISO; no private key is put in the ISO, GitHub repository or artifact.
+Arch packages keep their original signatures and the official Arch keyring, so the ISO is built and installed with Arch's own trust chain. The locally built Calamares package and the local `[pers]` repository are unsigned: `build.sh` adds that repo to the build's `pacman.conf` with `SigLevel = Never`, and the ISO ships no Pers key, keyring or keyserver. `pacman-key --populate archlinux` during the first-boot install is the only keyring setup.
 
-Automatic CI builds currently generate a fresh, disposable **Pers OS Build Signing** key for each build. This authenticates the local package during that build, but is not a permanent distribution signing identity. To use a persistent maintainer identity, create and protect your own key locally (with a passphrase), obtain its fingerprint, and run:
-
-```bash
-gpg --quick-generate-key "Pers OS Package Signing" ed25519 sign 2y
-gpg --list-secret-keys --with-fingerprint "Pers OS Package Signing"
-PERS_SIGNING_FPR=YOUR_FULL_FINGERPRINT make packages
-```
-
-Keep the private key backed up securely outside the source tree. Only add the proposed email `admin@persos.top` to a permanent key once you control the domain and address. The uploaded public key is named `pers-build.gpg` and its fingerprint is in `PERS_SIGNING_FINGERPRINT`.
+Nothing to generate, upload or back up: there is no Pers signing key and no key server to run. If you later want signatures on your own repository, add a key under your control and raise `SigLevel` for `[pers]` only — official Arch trust stays untouched either way.
 
 To run the no-disk QEMU live smoke check, install `qemu-desktop` and run:
 
@@ -73,7 +70,7 @@ cat pers-linux-*.iso.part-* > pers-linux.iso
 sha256sum --check SHA256SUMS
 ```
 
-The release also carries `SHA256SUMS`, `SOURCE_COMMIT`, the Pers signing key and fingerprint, and `boot-logs.zip` with both QEMU serial logs. The run summary links to it.
+The release also carries `SHA256SUMS`, `SOURCE_COMMIT` and `boot-logs.zip` with both QEMU serial logs. The run summary links to it.
 
 - [Builds and logs](https://github.com/PersOS-Projects/Pers-OS/actions)
 - [Latest ISO build](https://github.com/PersOS-Projects/Pers-OS/releases/tag/iso-latest)

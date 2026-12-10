@@ -4,7 +4,7 @@
 # Actions artifact storage is 500 MB on a free private repository, and a release
 # asset must be under 2 GiB, so the ~2.9 GB ISO can be hosted neither as an
 # artifact nor as one release file. It is published in < 2 GiB parts on a single
-# rolling release, next to the checksums, signature files and boot logs.
+# rolling release, next to the checksums and boot logs.
 #
 # Usage: scripts/publish-release.sh [out-dir] [staging-dir] [boot-log-dir] [--dry-run]
 # Env:   GH_TOKEN, GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID
@@ -47,7 +47,7 @@ name=$(basename -- "$iso")
 
 rm -rf -- "$staging"
 mkdir -p -- "$staging"
-for file in SHA256SUMS SOURCE_COMMIT pers-build.gpg PERS_SIGNING_FINGERPRINT; do
+for file in SHA256SUMS SOURCE_COMMIT; do
     [[ -f $out/$file ]] && cp -- "$out/$file" "$staging/$file"
 done
 if [[ -d $logs ]] && compgen -G "$logs/*" >/dev/null; then

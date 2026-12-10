@@ -11,7 +11,7 @@ fail() {
 
 [[ -r VERSION ]] || fail "run built.sh from the Pers-OS repository."
 command -v pacman >/dev/null || fail 'Pers Linux builds on Arch Linux: pacman was not found.'
-prerequisites=(archiso base-devel cmake ninja qt6-base kglobalaccel grub librsvg ttf-dejavu xorg-xcursorgen gnupg rsync)
+prerequisites=(archiso base-devel cmake ninja qt6-base kglobalaccel grub librsvg ttf-dejavu xorg-xcursorgen rsync)
 
 if [[ $EUID -eq 0 ]]; then
     privileged=(pacman)

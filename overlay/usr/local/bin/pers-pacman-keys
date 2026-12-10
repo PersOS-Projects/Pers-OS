@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Make pacman's keyring usable without any keyserver: initialize the keyring if
+# it is missing and trust the official Arch master keys shipped in
+# archlinux-keyring. Safe to run repeatedly, on the build host, in the live
+# image and in an installed system.
+keyring=${PERS_PACMAN_KEYRING:-/etc/pacman.d/gnupg}
+install -d -m755 "$keyring"
+pacman-key --gpgdir "$keyring" --init
+pacman-key --gpgdir "$keyring" --populate archlinux
+pacman-key --gpgdir "$keyring" --list-keys --with-colons | grep -q '^pub:' || {
+    echo "No trusted pacman keys in $keyring" >&2
+    exit 1
+}

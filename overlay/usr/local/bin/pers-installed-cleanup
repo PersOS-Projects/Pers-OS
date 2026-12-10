@@ -23,9 +23,8 @@ shopt -s nullglob
 kernels=(/usr/lib/modules/*/vmlinuz)
 (( ${#kernels[@]} == 1 )) || { echo 'Expected exactly one installed kernel' >&2; exit 1; }
 install -Dm644 "${kernels[0]}" /boot/vmlinuz-linux
-# The live media uses an ephemeral keyring; initialize an installed one.
-pacman-key --init
-pacman-key --populate archlinux pers
+# The live media's keyring is a tmpfs; the installed system gets its own.
+/usr/local/bin/pers-pacman-keys
 if [[ -f /etc/default/grub ]]; then
     # Calamares generates grub.cfg after this job. The artwork lives outside
     # /boot so it survives extraction of the Archiso root filesystem.
