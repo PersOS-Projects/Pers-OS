@@ -2,11 +2,13 @@
 Type=Application
 Name=Emojy's
 Name[fa]=ایموجیز
-Comment=Search and copy emojis
-Comment[fa]=جستجو و کپی ایموجی‌ها
+GenericName=Emoji Picker
+GenericName[fa]=انتخاب‌گر ایموجی
+Comment=Browse, search, and copy emojis
+Comment[fa]=مرور، جستجو و کپی ایموجی‌ها
 Exec=pers-emojys
 Icon=face-smile
 Terminal=false
-Categories=Utility;Accessibility;
-Keywords=emoji;emoticon;smiley;sob;
+Categories=Utility;
+Keywords=emoji;emoticon;smiley;sob;copy;picker;
 StartupNotify=true

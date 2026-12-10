@@ -3,14 +3,19 @@
 #include <QComboBox>
 #include <QFile>
 #include <QFont>
+#include <QFontDatabase>
+#include <QFrame>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QListWidgetItem>
+#include <QSize>
+#include <QStringList>
 #include <QPushButton>
 #include <QSettings>
 #include <QShortcut>
 #include <QVBoxLayout>
-#include <QHBoxLayout>
 #include <QVector>
 
 struct Emoji { QString group, glyph, name; };
@@ -19,6 +24,7 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     app.setOrganizationName("PersOS");
     app.setApplicationName("Emojys");
+
     QSettings settings;
     QStringList recent = settings.value("recent").toStringList();
     QVector<Emoji> emojis;
@@ -28,52 +34,151 @@ int main(int argc, char **argv) {
         const auto fields = line.split('\t');
         if (fields.size() == 3) emojis.push_back({fields[0], fields[1], fields[2]});
     }
+
     QWidget window;
+    window.setObjectName("emojiWindow");
     window.setWindowTitle("Emojy's");
-    window.resize(650, 540);
-    window.setStyleSheet(
-        "QWidget{background:#10241a;color:#ecf5ef;}"
-        "QLineEdit,QComboBox{background:#1b3527;border:1px solid #47644f;border-radius:8px;padding:10px;}"
-        "QListWidget{background:#142c20;border:0;border-radius:10px;}"
-        "QListWidget::item{border-radius:8px;}"
-        "QListWidget::item:selected{background:#39744c;}"
-        "QPushButton{background:#86d99a;color:#10241a;border:0;border-radius:8px;padding:10px;}");
+    window.setMinimumSize(580, 500);
+    window.resize(820, 660);
+    window.setStyleSheet(R"(
+        QWidget#emojiWindow { background: #0D1711; color: #E8F4EB; }
+        QLabel { background: transparent; }
+        QLabel#eyebrow { color: #82E6A0; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+        QLabel#title { color: #F3FBF5; font-size: 25px; font-weight: 700; }
+        QLabel#subtitle { color: #9FB5A5; font-size: 13px; }
+        QLabel#count { color: #9FB5A5; background: #14251A; border: 1px solid #294232;
+                      border-radius: 12px; padding: 6px 11px; }
+        QLineEdit, QComboBox {
+            background: #14251A; color: #F1F8F2; border: 1px solid #2B4634;
+            border-radius: 13px; padding: 11px 13px; selection-background-color: #3F8C57;
+            font-size: 14px;
+        }
+        QLineEdit:focus, QComboBox:focus { border: 1px solid #83E69E; }
+        QComboBox::drop-down { border: 0; width: 28px; }
+        QComboBox QAbstractItemView {
+            background: #14251A; color: #F1F8F2; selection-background-color: #28643D;
+            border: 1px solid #2B4634; padding: 5px;
+        }
+        QListWidget {
+            background: #101D15; border: 1px solid #213729; border-radius: 16px;
+            padding: 9px; outline: 0;
+        }
+        QListWidget::item {
+            background: #17271D; border: 1px solid #20392A; border-radius: 14px;
+            margin: 3px; padding: 4px;
+        }
+        QListWidget::item:hover { background: #213A29; border-color: #497A55; }
+        QListWidget::item:selected { background: #285D39; border: 1px solid #82E6A0; }
+        QScrollBar:vertical { background: transparent; width: 10px; margin: 6px 1px; }
+        QScrollBar::handle:vertical { background: #385440; border-radius: 5px; min-height: 28px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+        QFrame#preview { background: #14251A; border: 1px solid #294232; border-radius: 16px; }
+        QLabel#previewGlyph { font-size: 40px; }
+        QLabel#previewName { color: #F3FBF5; font-size: 14px; font-weight: 600; }
+        QLabel#status { color: #9FB5A5; font-size: 12px; }
+        QPushButton#copy {
+            color: #0A1A0F; background: #83E69E; border: 0; border-radius: 12px;
+            padding: 11px 18px; font-size: 13px; font-weight: 700;
+        }
+        QPushButton#copy:hover { background: #A0F0B4; }
+        QPushButton#copy:pressed { background: #65D887; }
+        QPushButton#copy:disabled { background: #26382B; color: #718577; }
+    )");
+
     auto *layout = new QVBoxLayout(&window);
-    layout->setContentsMargins(20,20,20,20);
+    layout->setContentsMargins(22, 20, 22, 20);
+    layout->setSpacing(13);
+
+    auto *header = new QHBoxLayout;
+    auto *heading = new QVBoxLayout;
+    auto *eyebrow = new QLabel("PERS OS  ·  EMOJI PICKER");
+    eyebrow->setObjectName("eyebrow");
     auto *title = new QLabel("Emojy's");
-    QFont heading = title->font(); heading.setPointSize(22); heading.setBold(true);
-    title->setFont(heading);
-    layout->addWidget(title);
-    layout->addWidget(new QLabel("Choose an emoji, then paste it anywhere with Ctrl+V."));
+    title->setObjectName("title");
+    auto *subtitle = new QLabel("Find an emoji. Copy it. Use it anywhere.");
+    subtitle->setObjectName("subtitle");
+    heading->addWidget(eyebrow);
+    heading->addWidget(title);
+    heading->addWidget(subtitle);
+    header->addLayout(heading, 1);
+    auto *count = new QLabel;
+    count->setObjectName("count");
+    count->setAlignment(Qt::AlignCenter);
+    header->addWidget(count, 0, Qt::AlignTop);
+    layout->addLayout(header);
+
+    auto *controls = new QHBoxLayout;
+    controls->setSpacing(9);
     auto *search = new QLineEdit;
-    search->setPlaceholderText("Search: sob, heart, cat, flag...");
+    search->setPlaceholderText("Search by name, feeling, or keyword…");
     search->setAccessibleName("Search emojis");
-    layout->addWidget(search);
+    search->setClearButtonEnabled(true);
+    controls->addWidget(search, 1);
     auto *category = new QComboBox;
     category->setAccessibleName("Emoji category");
     category->addItems({"All", "Recent"});
     for (const auto &e : emojis)
         if (category->findText(e.group) < 0) category->addItem(e.group);
-    layout->addWidget(category);
+    category->setMinimumWidth(145);
+    controls->addWidget(category);
+    layout->addLayout(controls);
+
     auto *grid = new QListWidget;
     grid->setViewMode(QListView::IconMode);
+    grid->setFlow(QListView::LeftToRight);
+    grid->setWrapping(true);
     grid->setResizeMode(QListView::Adjust);
     grid->setMovement(QListView::Static);
-    grid->setGridSize(QSize(62,58));
-    grid->setSpacing(3);
+    grid->setLayoutMode(QListView::Batched);
+    grid->setBatchSize(200);
+    grid->setGridSize(QSize(76, 72));
+    grid->setSpacing(2);
     grid->setUniformItemSizes(true);
-    QFont emojiFont;
-    emojiFont.setFamilies({"Apple Color Emoji", "Noto Color Emoji"});
-    emojiFont.setPointSize(26);
-    grid->setFont(emojiFont);
     grid->setAccessibleName("Emoji grid");
+
+    QString emojiFamily;
+    const QStringList installedFonts = QFontDatabase::families();
+    for (const QString &candidate : {QStringLiteral("Apple Color Emoji"),
+                                     QStringLiteral("Noto Color Emoji"),
+                                     QStringLiteral("Noto Emoji")}) {
+        for (const QString &installed : installedFonts) {
+            if (installed.compare(candidate, Qt::CaseInsensitive) == 0) {
+                emojiFamily = installed;
+                break;
+            }
+        }
+        if (!emojiFamily.isEmpty()) break;
+    }
+    QFont emojiFont(emojiFamily.isEmpty() ? QApplication::font().family() : emojiFamily);
+    emojiFont.setPointSize(30);
+    grid->setFont(emojiFont);
     layout->addWidget(grid, 1);
-    auto *bottom = new QHBoxLayout;
-    auto *status = new QLabel;
-    status->setWordWrap(true);
-    auto *copy = new QPushButton("Copy");
-    bottom->addWidget(status,1); bottom->addWidget(copy);
-    layout->addLayout(bottom);
+
+    auto *preview = new QFrame;
+    preview->setObjectName("preview");
+    auto *previewLayout = new QHBoxLayout(preview);
+    previewLayout->setContentsMargins(14, 10, 14, 10);
+    auto *previewGlyph = new QLabel("✨");
+    previewGlyph->setObjectName("previewGlyph");
+    previewGlyph->setFont(emojiFont);
+    previewGlyph->setFixedWidth(58);
+    previewGlyph->setAlignment(Qt::AlignCenter);
+    previewLayout->addWidget(previewGlyph);
+    auto *previewText = new QVBoxLayout;
+    auto *previewName = new QLabel("Choose an emoji");
+    previewName->setObjectName("previewName");
+    auto *status = new QLabel("Click an emoji or select it and press Copy.");
+    status->setObjectName("status");
+    previewText->addWidget(previewName);
+    previewText->addWidget(status);
+    previewLayout->addLayout(previewText, 1);
+    auto *copy = new QPushButton("Copy emoji");
+    copy->setObjectName("copy");
+    copy->setEnabled(false);
+    previewLayout->addWidget(copy);
+    layout->addWidget(preview);
+
     auto refresh = [&] {
         grid->clear();
         const QString query = search->text().trimmed();
@@ -82,37 +187,65 @@ int main(int argc, char **argv) {
             if (group == "Recent" && !recent.contains(e.glyph)) continue;
             if (group != "All" && group != "Recent" && group != e.group) continue;
             QString keywords = e.name;
-            if (e.name == "loudly crying face") keywords += " sob sobbing crying tears گریه";
+            if (e.name == "loudly crying face")
+                keywords += " sob sobbing crying tears face گریه";
             if (e.name.contains("heart")) keywords += " love قلب";
-            if (e.name.contains("smil") || e.name.contains("laugh")) keywords += " happy خنده";
-            if (!query.isEmpty() && !keywords.contains(query, Qt::CaseInsensitive) && !e.glyph.contains(query)) continue;
+            if (e.name.contains("smil") || e.name.contains("laugh"))
+                keywords += " happy خنده";
+            if (!query.isEmpty() && !keywords.contains(query, Qt::CaseInsensitive) &&
+                !e.glyph.contains(query)) continue;
             auto *item = new QListWidgetItem(e.glyph, grid);
             item->setTextAlignment(Qt::AlignCenter);
-            item->setToolTip(e.name);
+            item->setToolTip(e.name + " · " + e.group);
             item->setData(Qt::UserRole, e.name);
+            item->setData(Qt::UserRole + 1, e.group);
         }
-        status->setText(QString::number(grid->count()) + " emojis");
+        count->setText(QString::number(grid->count()) + " emojis");
+        copy->setEnabled(grid->count() > 0);
         if (grid->count()) grid->setCurrentRow(0);
+        else {
+            previewGlyph->setText("🔎");
+            previewName->setText("No emoji found");
+            status->setText("Try another search or category.");
+        }
     };
+
     auto copySelected = [&] {
         auto *item = grid->currentItem();
         if (!item) return;
         const QString glyph = item->text();
         app.clipboard()->setText(glyph);
-        recent.removeAll(glyph); recent.prepend(glyph);
+        recent.removeAll(glyph);
+        recent.prepend(glyph);
         while (recent.size() > 60) recent.removeLast();
         settings.setValue("recent", recent);
-        status->setText("Copied: " + item->data(Qt::UserRole).toString() + " — paste with Ctrl+V");
+        previewGlyph->setText(glyph);
+        previewName->setText(item->data(Qt::UserRole).toString());
+        status->setText("Copied to clipboard · paste with Ctrl+V");
     };
-    QObject::connect(search, &QLineEdit::textChanged, &window, [&](const QString &) { refresh(); });
-    QObject::connect(category, &QComboBox::currentTextChanged, &window, [&](const QString &) { refresh(); });
+
+    QObject::connect(grid, &QListWidget::currentItemChanged, &window,
+        [&](QListWidgetItem *item, QListWidgetItem *) {
+            if (!item) return;
+            previewGlyph->setText(item->text());
+            previewName->setText(item->data(Qt::UserRole).toString());
+            status->setText(item->data(Qt::UserRole + 1).toString());
+        });
+    QObject::connect(search, &QLineEdit::textChanged, &window,
+        [&](const QString &) { refresh(); });
+    QObject::connect(category, &QComboBox::currentTextChanged, &window,
+        [&](const QString &) { refresh(); });
     QObject::connect(copy, &QPushButton::clicked, &window, copySelected);
-    QObject::connect(grid, &QListWidget::itemClicked, &window, [&](QListWidgetItem *) { copySelected(); });
-    QObject::connect(grid, &QListWidget::itemActivated, &window, [&](QListWidgetItem *) { copySelected(); });
+    QObject::connect(grid, &QListWidget::itemClicked, &window,
+        [&](QListWidgetItem *) { copySelected(); });
+    QObject::connect(grid, &QListWidget::itemActivated, &window,
+        [&](QListWidgetItem *) { copySelected(); });
+
     auto *copyKey = new QShortcut(QKeySequence("Ctrl+C"), grid);
     QObject::connect(copyKey, &QShortcut::activated, &window, copySelected);
     auto *focusKey = new QShortcut(QKeySequence("Ctrl+F"), &window);
-    QObject::connect(focusKey, &QShortcut::activated, search, [=] { search->setFocus(); });
+    QObject::connect(focusKey, &QShortcut::activated, search, [search] { search->setFocus(); });
+
     refresh();
     search->setFocus();
     window.show();
