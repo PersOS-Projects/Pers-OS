@@ -5,7 +5,7 @@ cd "$root"
 
 check() {
     local path
-    for path in build.sh scripts/*.sh packaging/calamares/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
+    for path in build.sh built.sh scripts/*.sh packaging/calamares/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
         bash -n "$path"
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
@@ -26,7 +26,11 @@ check() {
 check
 [[ ${1:-} != --check ]] || exit 0
 [[ ${1:-} == "" ]] || { echo "Usage: $0 [--check]" >&2; exit 2; }
-[[ $EUID == 0 ]] || { echo 'Run mkarchiso as root on Arch Linux.' >&2; exit 1; }
+if [[ $EUID != 0 ]]; then
+    # Package compilation must run as a normal user; only mkarchiso needs root.
+    bash scripts/build-dependencies.sh
+    exec sudo bash "$0"
+fi
 command -v mkarchiso >/dev/null
 command -v rsvg-convert >/dev/null || { echo 'Install librsvg on the Archiso build host.' >&2; exit 1; }
 command -v grub-mkfont >/dev/null
@@ -35,6 +39,33 @@ version=$(< VERSION)
 repo="$root/build/repo"
 shopt -s nullglob
 packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
+
+# makepkg refuses to run as root, so a root invocation without prepared
+# artifacts hands the unprivileged part to the repository's owner.
+build_unprivileged() {
+    local owner home dependency dependencies=()
+    owner=$(stat -c %U "$root")
+    if [[ $owner == root ]]; then
+        echo 'makepkg cannot run as root: run ./build.sh as a normal user, or clone the repository as one.' >&2
+        exit 1
+    fi
+    home=$(getent passwd "$owner" | cut -d: -f6)
+    echo "Building the native apps and Calamares package as $owner..."
+    mapfile -t dependencies < <(bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${depends[@]}" "${makedepends[@]}"' _ "$root/packaging/calamares/PKGBUILD")
+    dependencies+=(cmake ninja qt6-base kglobalaccel)
+    pacman -S --needed --noconfirm "${dependencies[@]}"
+    if [[ -d $root/build ]]; then
+        chown -R -- "$owner" "$root/build"
+    fi
+    install -d -o "$owner" "$root/build"
+    runuser -u "$owner" -- env HOME="$home" bash "$root/scripts/build-dependencies.sh" "$root/build"
+    packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
+}
+
+if (( ${#packages[@]} != 1 )) || [[ ! -x $root/build/native/pers-welcome ]] \
+    || [[ ! -x $root/build/native/pers-keys ]] || [[ ! -x $root/build/native/pers-emojys ]]; then
+    build_unprivileged
+fi
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-welcome ]] || { echo 'Build the C++ welcome app using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }

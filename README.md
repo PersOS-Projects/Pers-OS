@@ -19,14 +19,23 @@ An independent Arch Linux-based desktop distribution with a KDE Plasma live sess
 
 ## Build from source
 
-On Arch Linux:
+On Arch Linux, one command builds everything:
 
 ```bash
-sudo pacman -Syu --needed archiso base-devel cmake ninja qt6-base kglobalaccel git grub librsvg ttf-dejavu xorg-xcursorgen gnupg
+./built.sh
+```
+
+It installs the prerequisites, compiles the native apps and the Calamares package as your own user, runs mkarchiso, and prints the ISO path with its SHA-256. It asks for your password once when you are not root; run it as root (`su -c './built.sh'`) on a machine where sudo is not set up.
+
+The individual steps are still available:
+
+```bash
 make check
 make packages   # unprivileged source build + C++ welcome and shortcut tests
-make iso        # requests sudo for Archiso only
+make iso        # builds packages as your user, then asks sudo for the Archiso step only
 ```
+
+Running `./build.sh` as root works too: it installs the missing build dependencies and compiles the packages as the repository's owner (makepkg never runs as root), then runs mkarchiso.
 
 The Calamares recipe downloads a pinned upstream release with SHA-256 verification. Dependencies are obtained from Arch's signed official repositories. The ISO generator stages the installed Archiso releng profile in a fresh directory, preserving BIOS and UEFI support, and adds Pers packages and assets. ISO and SHA256SUMS appear in `out/`.
 
@@ -54,10 +63,20 @@ make boot-test ISO=out/pers-linux-0.2.0-x86_64.iso BOOT_MODE=uefi
 
 ## CI and ISO downloads
 
-Every push to main builds the C++ app and Calamares, creates an ISO, checks its checksum, and boots it in both BIOS and UEFI QEMU with no virtual disk attached. The smoke checks detect the actual Plasma session, test the English welcome app, and verify that the Firefox and Konsole launchers are available. Only builds that pass the live boot checks upload the ISO. The workflow uses read-only repository permissions. Open a successful Actions run and download the **Pers-Linux-ISO** artifact. GitHub delivers a ZIP containing exactly one complete, unsplit `.iso` file. Extract it and verify it against `SHA256SUMS` from the separate **Pers-Linux-Verification** artifact. The run summary also provides a direct artifact link. Artifacts are retained for 7 days.
+Every push to main builds the C++ app and Calamares, creates an ISO, checks its checksum, and boots it in both BIOS and UEFI QEMU with no virtual disk attached. The smoke checks detect the actual Plasma session, test the English welcome app, and verify that the Firefox and Konsole launchers are available. Only builds that pass the live boot checks are published. Actions artifact storage is 500 MB on a free private repository and a single release asset must be under 2 GiB, while the ISO is about 2.9 GB: the workflow therefore uploads nothing to Actions artifacts and publishes the ISO on one rolling release instead, split into parts of 1900 MiB each. Release assets do not count against the artifact quota. The workflow needs `contents: write` for the release only.
 
-- [Builds and logs](https://github.com/Reza26-null/Pers-Linux/actions)
-- [ISO downloads](https://github.com/Reza26-null/Pers-Linux/actions/workflows/iso.yml)
+Download from the `iso-latest` release, verify the parts, concatenate them, and verify the ISO:
+
+```sh
+sha256sum --check PARTS_SHA256SUMS
+cat pers-linux-*.iso.part-* > pers-linux.iso
+sha256sum --check SHA256SUMS
+```
+
+The release also carries `SHA256SUMS`, `SOURCE_COMMIT`, the Pers signing key and fingerprint, and `boot-logs.zip` with both QEMU serial logs. The run summary links to it.
+
+- [Builds and logs](https://github.com/PersOS-Projects/Pers-OS/actions)
+- [Latest ISO build](https://github.com/PersOS-Projects/Pers-OS/releases/tag/iso-latest)
 
 ## Layout
 
