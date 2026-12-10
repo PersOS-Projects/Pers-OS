@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Pick one Pers desktop wallpaper each time a Hyprland session starts.
+set -euo pipefail
+
+wallpapers=()
+for wallpaper in /usr/share/wallpapers/PersGreen*/contents/images/*; do
+    [[ -f $wallpaper ]] || continue
+    case "${wallpaper,,}" in
+        *.jpg|*.jpeg|*.png|*.webp) wallpapers+=("$wallpaper") ;;
+    esac
+done
+
+if (( ${#wallpapers[@]} == 0 )); then
+    echo "No Pers wallpapers were found." >&2
+    exit 1
+fi
+
+selected="${wallpapers[RANDOM % ${#wallpapers[@]}]}"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+mkdir -p "$config_dir"
+cat > "$config_dir/hyprpaper.conf" <<EOF
+splash = false
+
+wallpaper {
+    monitor =
+    path = $selected
+    fit_mode = cover
+}
+EOF
+
+exec hyprpaper
