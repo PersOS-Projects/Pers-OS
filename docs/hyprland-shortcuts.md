@@ -1,29 +1,18 @@
-# Hyprland shortcuts
+# Hyprland shortcuts and startup
 
-Hyprland reads hyprland.conf, not a Lua file. The installer copies
-/usr/share/pers/hyprland.conf to ~/.config/hypr/hyprland.conf when the desktop
-user has no config yet; that file ends with a source line for
-/usr/share/pers/hyprland-bindings.conf, which holds the Pers keys:
+Pers OS installs `~/.config/hypr/hyprland.lua` for current Hyprland releases
+and keeps `hyprland.conf` for older releases. This replaces the generated
+example config that launched Kitty and used Super+M to exit.
 
-- Super+Return and Super+Q open Kitty through pers-kitty.
-- Super+E opens Dolphin, Super+B Firefox, Super+K the shortcut list,
-  Super+D the hyprlauncher application launcher.
-- Alt+Return and Alt+Q open Kitty too, for hosts that keep the Windows key.
+- Super+Q or Super+Enter launches Alacritty.
+- Super+B opens Firefox; Super+E opens Dolphin.
+- Super+D opens Hyprlauncher; Super+K opens Pers FastKeys.
+- Super+W closes the active window.
+- Super+M is unbound.
 
-The app keys are sourced last, so they replace the upstream defaults bound to
-the same keys. Physical key positions keep them usable in English and Persian
-layouts. Kitty, Dolphin, XWayland and Mesa are retained for the Hyprland
-edition.
+The Lua startup event runs `pers-hyprpaper`, which picks a Pers wallpaper and
+starts Hyprpaper for each session. The config also disables hardware cursors
+to avoid VMware's duplicated mouse pointer.
 
-Existing installations with these updated files can run, as the desktop user:
-
-    pers-hypr-shortcuts
-
-This installs the Pers config when there is none, otherwise it backs up the
-existing file, removes the old dofile line for the Lua file that Hyprland never
-read, appends the source line and reloads the running session.
-
-If Windows handles Super instead of the guest, focus the VMware console and
-grab input with Ctrl+G, or use the Alt fallbacks. A guest binding cannot
-override a shortcut intercepted by the host. The keys must still be verified in
-the target VM.
+Run `pers-hypr-shortcuts` from the desktop user to reinstall the Pers Hyprland
+configs. It saves backups of any existing configs before replacing them.

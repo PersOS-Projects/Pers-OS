@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 if [[ $EUID != 0 ]]; then
     exec sudo -- "$0" "$@"
 fi
-
 username=${SUDO_USER:-}
 [[ -n $username && $username != root ]] || {
     echo 'Run this from your desktop user with sudo.' >&2
@@ -17,21 +15,16 @@ user_uid=$(id -u "$username")
     echo "Could not find the home directory for $username." >&2
     exit 1
 }
-
 packages=(hyprland alacritty hyprlauncher hyprpaper hyprlock dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
 pacman -S --noconfirm "${packages[@]}"
 
 config_dir="$user_home/.config/hypr"
-config="$config_dir/hyprland.conf"
-backup_suffix=$(date +%Y%m%d-%H%M%S)
 install -d -o "$username" -g "$user_group" -m755 "$config_dir"
-if [[ -e $config ]]; then
-    cp -a -- "$config" "$config.$backup_suffix.bak"
-fi
-install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprland.conf "$config"
-install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprpaper.conf "$config_dir/hyprpaper.conf"
-install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprlock.conf "$config_dir/hyprlock.conf"
 setpriv --reuid="$user_uid" --regid="$user_group" --init-groups -- \
-    env HOME="$user_home" /usr/local/bin/pers-hypr-shortcuts
-
-echo "Reinstalled Hyprland, Alacritty, and Hyprlauncher. Restart and select the Hyprland session."
+    env HOME="$user_home" XDG_CONFIG_HOME="$user_home/.config" \
+    /usr/local/bin/pers-hypr-shortcuts
+for config_name in hyprpaper.conf hyprlock.conf; do
+    install -o "$username" -g "$user_group" -m644 \
+        "/usr/share/pers/$config_name" "$config_dir/$config_name"
+done
+echo "Reinstalled Hyprland and Alacritty, installed the Pers Lua config and Alacritty profile. Restart and select the Hyprland session."

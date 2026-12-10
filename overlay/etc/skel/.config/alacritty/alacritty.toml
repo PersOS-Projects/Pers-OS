@@ -1,0 +1,19 @@
+[font]
+size = 11.0
+
+[font.normal]
+family = "monospace"
+style = "Regular"
+
+[colors.primary]
+background = "#101713"
+foreground = "#e2f5e9"
+
+[colors.cursor]
+cursor = "#6ee7a8"
+text = "#101713"
+
+[debug]
+renderer = "gles2"
+persistent_logging = true
+log_level = "Warn"

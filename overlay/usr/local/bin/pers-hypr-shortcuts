@@ -1,28 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ $EUID != 0 ]] || { echo 'Run this as your desktop user, without sudo.' >&2; exit 1; }
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
-config="$config_dir/hyprland.conf"
-bindings=/usr/share/pers/hyprland-bindings.conf
-test -r "$bindings"
-test -x /usr/bin/alacritty
+
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+config_dir="$config_home/hypr"
 mkdir -p "$config_dir"
-if [[ ! -e $config ]]; then
-    install -m644 /usr/share/pers/hyprland.conf "$config"
-else
-    backup=$(mktemp "$config.before-shortcuts.XXXXXX")
-    cp -p "$config" "$backup"
-    # Preserve the existing setup; the current Pers include is added below.
-    printf 'Previous configuration saved to %s\n' "$backup"
+test -r /usr/share/pers/hyprland.lua
+test -r /usr/share/pers/hyprland.conf
+test -r /usr/share/pers/alacritty.toml
+test -x /usr/bin/alacritty
+backup_suffix=$(date +%Y%m%d-%H%M%S)
+for config_name in hyprland.lua hyprland.conf; do
+    source_config="/usr/share/pers/$config_name"
+    destination_config="$config_dir/$config_name"
+    if [[ -e $destination_config ]] && ! cmp -s "$source_config" "$destination_config"; then
+        cp -a -- "$destination_config" "$destination_config.$backup_suffix.bak"
+    fi
+    install -m644 "$source_config" "$destination_config"
+done
+
+alacritty_dir="$config_home/alacritty"
+alacritty_config="$alacritty_dir/alacritty.toml"
+install -d -m755 "$alacritty_dir"
+if [[ -e $alacritty_config ]] && ! cmp -s /usr/share/pers/alacritty.toml "$alacritty_config"; then
+    cp -a -- "$alacritty_config" "$alacritty_config.$backup_suffix.bak"
 fi
-sed -i '/hyprland-bindings[.]lua/d; /hyprland-bindings[.]conf/d' "$config"
-if grep -Eq '^\$terminal[[:space:]]*=' "$config"; then
-    sed -i -E 's|^\$terminal[[:space:]]*=.*|$terminal = /usr/bin/alacritty|' "$config"
-else
-    printf '\n$terminal = /usr/bin/alacritty\n' >> "$config"
-fi
-printf '\n# Pers terminal and application shortcuts\nsource = /usr/share/pers/hyprland-bindings.conf\n' >> "$config"
+install -m644 /usr/share/pers/alacritty.toml "$alacritty_config"
+
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl reload
 fi
-echo 'Shortcuts installed: Super+Q / Super+Return = Alacritty; Super+E = Dolphin; Super+B = Firefox; Super+D = launcher; Super+K = shortcut list.'
+echo 'Pers Hyprland config installed: Alacritty, Firefox, random Pers wallpaper.'

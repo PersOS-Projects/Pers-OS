@@ -117,17 +117,13 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
-# Pers default Hyprland configuration with Alacritty as the terminal.
+# Install the config file this Hyprland release actually loads (Lua),
+# while retaining the conf file for older package versions.
 if [[ $desktop == hyprland ]]; then
-    hypr_config="$user_home/.config/hypr/hyprland.conf"
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
-    if [[ ! -e $hypr_config ]]; then
-        install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.conf "$hypr_config"
-    fi
-    # Existing homes may carry older Konsole or Kitty bindings. Append Alacritty
-    # shortcuts after the user config while preserving their other settings.
     setpriv --reuid="$user_uid" --regid="$user_gid" --init-groups -- \
-        env HOME="$user_home" /usr/local/bin/pers-hypr-shortcuts
+        env HOME="$user_home" XDG_CONFIG_HOME="$user_home/.config" \
+        /usr/local/bin/pers-hypr-shortcuts
     for config_name in hyprpaper.conf hyprlock.conf; do
         source_config="/usr/share/pers/$config_name"
         destination_config="$user_home/.config/hypr/$config_name"
@@ -135,9 +131,7 @@ if [[ $desktop == hyprland ]]; then
             install -m644 -o "$user_uid" -g "$user_gid" "$source_config" "$destination_config"
         fi
     done
-
 fi
-
 # Leave the running installer on the live ISO. Remove its package and all
 # launchers and configuration from the installed root before unmounting it.
 if pacman -Qq calamares >/dev/null 2>&1; then
