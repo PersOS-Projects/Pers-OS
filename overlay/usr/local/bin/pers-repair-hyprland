@@ -12,30 +12,26 @@ username=${SUDO_USER:-}
 }
 user_home=$(getent passwd "$username" | cut -d: -f6)
 user_group=$(id -gn "$username")
+user_uid=$(id -u "$username")
 [[ $user_home == /home/* && -d $user_home ]] || {
     echo "Could not find the home directory for $username." >&2
     exit 1
 }
 
-packages=(hyprland kitty hyprlauncher hyprpaper hyprlock dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
+packages=(hyprland alacritty hyprlauncher hyprpaper hyprlock dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
 pacman -S --noconfirm "${packages[@]}"
 
 config_dir="$user_home/.config/hypr"
 config="$config_dir/hyprland.conf"
-kitty_dir="$user_home/.config/kitty"
-kitty_config="$kitty_dir/kitty.conf"
 backup_suffix=$(date +%Y%m%d-%H%M%S)
-
-install -d -o "$username" -g "$user_group" -m755 "$config_dir" "$kitty_dir"
+install -d -o "$username" -g "$user_group" -m755 "$config_dir"
 if [[ -e $config ]]; then
     cp -a -- "$config" "$config.$backup_suffix.bak"
 fi
 install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprland.conf "$config"
 install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprpaper.conf "$config_dir/hyprpaper.conf"
 install -o "$username" -g "$user_group" -m644 /usr/share/pers/hyprlock.conf "$config_dir/hyprlock.conf"
-if [[ -e $kitty_config ]]; then
-    cp -a -- "$kitty_config" "$kitty_config.$backup_suffix.bak"
-fi
-install -o "$username" -g "$user_group" -m644 /usr/share/pers/kitty.conf "$kitty_config"
+setpriv --reuid="$user_uid" --regid="$user_group" --init-groups -- \
+    env HOME="$user_home" /usr/local/bin/pers-hypr-shortcuts
 
-echo "Reinstalled Hyprland, Kitty, and Hyprlauncher. Restart and select the Hyprland session."
+echo "Reinstalled Hyprland, Alacritty, and Hyprlauncher. Restart and select the Hyprland session."

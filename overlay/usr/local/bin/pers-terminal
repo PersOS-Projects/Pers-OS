@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-# Start whichever terminal this edition keeps: Kitty with its VM compatibility
-# wrapper on Hyprland, Konsole on Plasma, Xfce's own terminal on Xfce.
-for terminal in /usr/local/bin/pers-kitty /usr/bin/konsole /usr/bin/xfce4-terminal; do
+
+desktop=${XDG_CURRENT_DESKTOP:-}
+desktop=${desktop,,}
+if [[ $desktop == *hyprland* ]]; then
+    [[ -x /usr/bin/alacritty ]] || { echo 'Alacritty is missing: install the alacritty package.' >&2; exit 127; }
+    exec /usr/bin/alacritty "$@"
+fi
+
+# Keep Konsole on Plasma and Xfce Terminal on Xfce.
+if [[ $desktop == *xfce* && -x /usr/bin/xfce4-terminal ]]; then
+    exec /usr/bin/xfce4-terminal "$@"
+fi
+for terminal in /usr/bin/konsole /usr/bin/xfce4-terminal; do
     if [[ -x $terminal ]]; then
         exec "$terminal" "$@"
     fi
 done
-echo 'No terminal emulator is installed: install kitty, konsole or xfce4-terminal.' >&2
+echo 'No terminal emulator is installed: install konsole or xfce4-terminal.' >&2
 exit 127

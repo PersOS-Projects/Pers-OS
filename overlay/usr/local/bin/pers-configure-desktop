@@ -117,14 +117,14 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
-# Pers default Hyprland configuration and the VM-aware Kitty launcher.
+# Pers default Hyprland configuration with Alacritty as the terminal.
 if [[ $desktop == hyprland ]]; then
     hypr_config="$user_home/.config/hypr/hyprland.conf"
     install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.config/hypr"
     if [[ ! -e $hypr_config ]]; then
         install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.conf "$hypr_config"
     fi
-    # Existing homes may carry an older Konsole binding. Append current Kitty
+    # Existing homes may carry older Konsole or Kitty bindings. Append Alacritty
     # shortcuts after the user config while preserving their other settings.
     setpriv --reuid="$user_uid" --regid="$user_gid" --init-groups -- \
         env HOME="$user_home" /usr/local/bin/pers-hypr-shortcuts
@@ -135,14 +135,7 @@ if [[ $desktop == hyprland ]]; then
             install -m644 -o "$user_uid" -g "$user_gid" "$source_config" "$destination_config"
         fi
     done
-    kitty_config_dir="$user_home/.config/kitty"
-    install -d -m755 -o "$user_uid" -g "$user_gid" "$kitty_config_dir"
-    if [[ ! -e $kitty_config_dir/kitty.conf ]]; then
-        install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/kitty.conf "$kitty_config_dir/kitty.conf"
-    fi
-    # Match the menu launcher to the terminal keybinding.
-    install -d -m755 -o "$user_uid" -g "$user_gid" "$user_home/.local/share/applications"
-    install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/kitty.desktop "$user_home/.local/share/applications/kitty.desktop"
+
 fi
 
 # Leave the running installer on the live ISO. Remove its package and all

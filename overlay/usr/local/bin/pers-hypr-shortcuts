@@ -5,21 +5,24 @@ config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 config="$config_dir/hyprland.conf"
 bindings=/usr/share/pers/hyprland-bindings.conf
 test -r "$bindings"
-test -x /usr/local/bin/pers-kitty
+test -x /usr/bin/alacritty
 mkdir -p "$config_dir"
 if [[ ! -e $config ]]; then
     install -m644 /usr/share/pers/hyprland.conf "$config"
 else
     backup=$(mktemp "$config.before-shortcuts.XXXXXX")
     cp -p "$config" "$backup"
-    # Remove stale shortcut includes so the Pers bindings load last and override
-    # old per-user Konsole terminal bindings.
-    sed -i '/hyprland-bindings\.lua/d; /hyprland-bindings\.conf/d' "$config"
+    # Preserve the existing setup; the current Pers include is added below.
     printf 'Previous configuration saved to %s\n' "$backup"
 fi
-line='source = /usr/share/pers/hyprland-bindings.conf'
-printf '\n# Pers terminal and application shortcuts\n%s\n' "$line" >> "$config"
+sed -i '/hyprland-bindings[.]lua/d; /hyprland-bindings[.]conf/d' "$config"
+if grep -Eq '^\$terminal[[:space:]]*=' "$config"; then
+    sed -i -E 's|^\$terminal[[:space:]]*=.*|$terminal = /usr/bin/alacritty|' "$config"
+else
+    printf '\n$terminal = /usr/bin/alacritty\n' >> "$config"
+fi
+printf '\n# Pers terminal and application shortcuts\nsource = /usr/share/pers/hyprland-bindings.conf\n' >> "$config"
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl reload
 fi
-echo 'Shortcuts installed: Super+Q / Super+Return = Kitty; Super+E = Dolphin; Super+B = Firefox; Super+D = launcher; Super+K = shortcut list.'
+echo 'Shortcuts installed: Super+Q / Super+Return = Alacritty; Super+E = Dolphin; Super+B = Firefox; Super+D = launcher; Super+K = shortcut list.'
