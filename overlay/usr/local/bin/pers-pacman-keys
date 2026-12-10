@@ -8,7 +8,9 @@ keyring=${PERS_PACMAN_KEYRING:-/etc/pacman.d/gnupg}
 install -d -m755 "$keyring"
 pacman-key --gpgdir "$keyring" --init
 pacman-key --gpgdir "$keyring" --populate archlinux
-pacman-key --gpgdir "$keyring" --list-keys --with-colons | grep -q '^pub:' || {
-    echo "No trusted pacman keys in $keyring" >&2
+# Read the entire listing so pipefail also catches real GnuPG errors.
+if ! gpg --homedir "$keyring" --batch --with-colons --list-keys |
+    awk -F: '$1 == "pub" { found = 1 } END { exit !found }'; then
+    echo "Could not read any public keys from $keyring" >&2
     exit 1
-}
+fi
