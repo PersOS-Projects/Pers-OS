@@ -12,15 +12,13 @@ if [[ ! -e $config ]]; then
 else
     backup=$(mktemp "$config.before-shortcuts.XXXXXX")
     cp -p "$config" "$backup"
-    # The previous release loaded its shortcuts from a Lua file that Hyprland
-    # never read; drop that line before adding the real source line.
-    sed -i '/hyprland-bindings\.lua/d' "$config"
+    # Remove stale shortcut includes so the Pers bindings load last and override
+    # old per-user Konsole terminal bindings.
+    sed -i '/hyprland-bindings\.lua/d; /hyprland-bindings\.conf/d' "$config"
     printf 'Previous configuration saved to %s\n' "$backup"
 fi
 line='source = /usr/share/pers/hyprland-bindings.conf'
-if ! grep -Fxq "$line" "$config"; then
-    printf '\n# Pers terminal and application shortcuts\n%s\n' "$line" >> "$config"
-fi
+printf '\n# Pers terminal and application shortcuts\n%s\n' "$line" >> "$config"
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl reload
 fi

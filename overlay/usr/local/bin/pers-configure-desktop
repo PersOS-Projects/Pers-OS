@@ -124,6 +124,10 @@ if [[ $desktop == hyprland ]]; then
     if [[ ! -e $hypr_config ]]; then
         install -m644 -o "$user_uid" -g "$user_gid" /usr/share/pers/hyprland.conf "$hypr_config"
     fi
+    # Existing homes may carry an older Konsole binding. Append current Kitty
+    # shortcuts after the user config while preserving their other settings.
+    setpriv --reuid="$user_uid" --regid="$user_gid" --init-groups -- \
+        env HOME="$user_home" /usr/local/bin/pers-hypr-shortcuts
     for config_name in hyprpaper.conf hyprlock.conf; do
         source_config="/usr/share/pers/$config_name"
         destination_config="$user_home/.config/hypr/$config_name"
