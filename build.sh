@@ -92,9 +92,13 @@ mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"
 mkdir "$profile"
+mkdir "$work/pacman-cache"
 echo "Staging the installed official Archiso releng profile: $profile"
 cp -a /usr/share/archiso/configs/releng/. "$profile/"
 cp -a overlay/. "$profile/airootfs/"
+
+# Do not reuse stale package archives from the host cache during pacstrap.
+printf '\n[options]\nCacheDir = %s\n\n' "$work/pacman-cache" >> "$profile/pacman.conf"
 
 # Keep the stock Archiso login message out of GDM and the installed system.
 install -m644 /dev/null "$profile/airootfs/etc/motd"
