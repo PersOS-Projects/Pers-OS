@@ -16,7 +16,9 @@ case "$desktop" in
     *cosmic*) kind=cosmic ;;
     *) exit 0 ;;
 esac
-[[ -e $state/appearance-v3-"$kind" ]] && exit 0
+marker="$state/appearance-v3-$kind"
+[[ $kind == xfce ]] && marker="$state/appearance-v4-xfce"
+[[ -e $marker ]] && exit 0
 
 apply() {
     case "$kind" in
@@ -51,34 +53,64 @@ apply() {
             fi
             ;;
         xfce)
-            local properties property name
+            local properties property name path base
+            local -a names=()
+            # Wait for the XFCE desktop process so its backdrop monitor is
+            # ready before writing xfconf settings.
+            pgrep -u "$(id -u)" -x xfdesktop >/dev/null || return 1
+
+            # Prefer the output names XFCE itself reports. On fresh profiles,
+            # also create settings for the connected DRM outputs and monitor0.
             properties=$(xfconf-query -c xfce4-desktop -l 2>/dev/null) || properties=
-            if [[ $properties == *last-image* ]]; then
-                while IFS= read -r property; do
-                    [[ $property == */last-image ]] || continue
-                    xfconf-query -c xfce4-desktop -p "$property" -s "$wallpaper" || return 1
-                done <<< "$properties"
-            else
-                # A fresh profile has no per-output backdrop properties yet.
-                # Create them for every DRM connector (the output names used
-                # by labwc) and the legacy monitor0 path.
-                names=
+            while IFS= read -r property; do
+                [[ $property == */last-image ]] || continue
+                xfconf-query -c xfce4-desktop -p "$property" -s "$wallpaper" || return 1
+                base=${property%/last-image}
+                if xfconf-query -c xfce4-desktop -p "$base/image-style" >/dev/null 2>&1; then
+                    xfconf-query -c xfce4-desktop -p "$base/image-style" -s 5 || return 1
+                else
+                    xfconf-query -c xfce4-desktop -p "$base/image-style" -n -t int -s 5 || return 1
+                fi
+                name=${property#*/monitor}
+                name=${name%%/*}
+                names+=("$name")
+            done <<< "$properties"
+
+            if command -v xrandr >/dev/null; then
+                while IFS= read -r name; do
+                    [[ -n $name ]] && names+=("$name")
+                done < <(xrandr --query 2>/dev/null | awk '$2 == "connected" {print $1}')
+            fi
+            if ((${#names[@]} == 0)); then
                 shopt -s nullglob
-                for path in /sys/class/drm/card[0-9]*; do
+                for path in /sys/class/drm/card[0-9]*-*; do
+                    [[ -r $path/status && $(<"$path/status") == connected ]] || continue
                     name=${path##*/}
-                    names+=(" ${name#*-}")
+                    name=${name#card*-}
+                    names+=("$name")
                 done
                 shopt -u nullglob
-                for name in $names 0; do
-                    xfconf-query -c xfce4-desktop \
-                        -p "/backdrop/screen0/monitor$name/workspace0/last-image" \
-                        -n -t string -s "$wallpaper" || return 1
-                    xfconf-query -c xfce4-desktop \
-                        -p "/backdrop/screen0/monitor$name/workspace0/image-style" \
-                        -n -t int -s 5 || return 1
-                done
             fi
-            xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s Adwaita-dark || return 1
+            names+=(0)
+            for name in "${names[@]}"; do
+                base="/backdrop/screen0/monitor$name/workspace0"
+                if xfconf-query -c xfce4-desktop -p "$base/last-image" >/dev/null 2>&1; then
+                    xfconf-query -c xfce4-desktop -p "$base/last-image" -s "$wallpaper" || return 1
+                else
+                    xfconf-query -c xfce4-desktop -p "$base/last-image" -n -t string -s "$wallpaper" || return 1
+                fi
+                if xfconf-query -c xfce4-desktop -p "$base/image-style" >/dev/null 2>&1; then
+                    xfconf-query -c xfce4-desktop -p "$base/image-style" -s 5 || return 1
+                else
+                    xfconf-query -c xfce4-desktop -p "$base/image-style" -n -t int -s 5 || return 1
+                fi
+            done
+            if xfconf-query -c xsettings -p /Net/ThemeName >/dev/null 2>&1; then
+                xfconf-query -c xsettings -p /Net/ThemeName -s Adwaita-dark || return 1
+            else
+                xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s Adwaita-dark || return 1
+            fi
+            xfdesktop --reload >/dev/null 2>&1 || return 1
             ;;
         cosmic)
             # Configs are read by cosmic-bg and cosmic-settings-daemon.
@@ -94,7 +126,7 @@ apply() {
 }
 for _ in $(seq 1 45); do
     if apply; then
-        touch "$state/appearance-v3-$kind"
+        touch "$marker"
         exit 0
     fi
     sleep 2
