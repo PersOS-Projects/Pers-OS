@@ -5,7 +5,7 @@ declare -Ar desktop_packages=(
     [cosmic]='cosmic-session konsole'
     [gnome]='konsole gnome-shell gnome-control-center nautilus xdg-desktop-portal-gnome'
     [hyprland]='hyprland uwsm alacritty dolphin xorg-xwayland mesa hyprlauncher hyprpaper hyprlock xdg-desktop-portal-hyprland'
-    [xfce]='konsole xfce4-terminal xfce4-session xfce4-settings xfdesktop xfwm4 xfce4-panel thunar xfce4-appfinder xfce4-power-manager xfce4-notifyd tumbler labwc xdg-desktop-portal-gtk'
+    [xfce]='adw-gtk-theme konsole xfce4-terminal xfce4-session xfce4-settings xfdesktop xfwm4 xfce4-panel thunar xfce4-appfinder xfce4-power-manager xfce4-notifyd tumbler xorg-xrandr labwc xdg-desktop-portal-gtk'
 )
 declare -Ar login_packages=(
     [sddm]='sddm'

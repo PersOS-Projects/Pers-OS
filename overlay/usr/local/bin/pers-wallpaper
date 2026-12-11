@@ -2,22 +2,21 @@
 set -euo pipefail
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 state="$config/pers"
-wallpaper=/usr/share/wallpapers/Pers/contents/images/3840x2160.png
 mkdir -p "$state"
-[[ -r $wallpaper ]] || exit 1
 desktop="${XDG_CURRENT_DESKTOP:-}"
 desktop="${desktop,,}"
 
 case "$desktop" in
     *hyprland*) exit 0 ;;
-    *kde*) kind=plasma ;;
-    *gnome*) kind=gnome ;;
-    *xfce*) kind=xfce ;;
-    *cosmic*) kind=cosmic ;;
+    *kde*) kind=plasma; wallpaper_name=Pers ;;
+    *gnome*) kind=gnome; wallpaper_name=PersPurple ;;
+    *xfce*) kind=xfce; wallpaper_name=PersBlue ;;
+    *cosmic*) kind=cosmic; wallpaper_name=PersMilkyWay ;;
     *) exit 0 ;;
 esac
-marker="$state/appearance-v3-$kind"
-[[ $kind == xfce ]] && marker="$state/appearance-v4-xfce"
+wallpaper="/usr/share/backgrounds/pers/$wallpaper_name.png"
+[[ -r $wallpaper ]] || exit 1
+marker="$state/appearance-v5-$kind"
 [[ -e $marker ]] && exit 0
 
 apply() {
@@ -49,7 +48,7 @@ apply() {
             gsettings set org.gnome.desktop.background picture-options zoom
             gsettings set org.gnome.desktop.interface color-scheme prefer-dark || return 1
             if gsettings list-keys org.gnome.desktop.interface | grep -qx accent-color; then
-                gsettings set org.gnome.desktop.interface accent-color green
+                gsettings set org.gnome.desktop.interface accent-color purple
             fi
             ;;
         xfce)
@@ -106,20 +105,23 @@ apply() {
                 fi
             done
             if xfconf-query -c xsettings -p /Net/ThemeName >/dev/null 2>&1; then
-                xfconf-query -c xsettings -p /Net/ThemeName -s Adwaita-dark || return 1
+                xfconf-query -c xsettings -p /Net/ThemeName -s adw-gtk3-dark || return 1
             else
-                xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s Adwaita-dark || return 1
+                xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s adw-gtk3-dark || return 1
             fi
             xfdesktop --reload >/dev/null 2>&1 || return 1
             ;;
         cosmic)
             # Configs are read by cosmic-bg and cosmic-settings-daemon.
             local name directory
+            directory="$config/cosmic/com.system76.CosmicTheme.Mode/v1"
+            mkdir -p "$directory" || return 1
+            printf 'true\n' > "$directory/is_dark" || return 1
             for name in CosmicBackground CosmicBackground.Dark CosmicBackground.Light; do
                 directory="$config/cosmic/com.system76.$name/v1"
-                mkdir -p "$directory"
-                printf '(output: "all", source: Path("%s"), filter_by_theme: false, rotation_frequency: 300, filter_method: Lanczos, scaling_mode: Zoom, sampling_method: Alphanumeric)\n' "$wallpaper" > "$directory/all"
-                printf 'true\n' > "$directory/same-on-all"
+                mkdir -p "$directory" || return 1
+                printf '(output: "all", source: Path("%s"), filter_by_theme: false, rotation_frequency: 300, filter_method: Lanczos, scaling_mode: Zoom, sampling_method: Alphanumeric)\n' "$wallpaper" > "$directory/all" || return 1
+                printf 'true\n' > "$directory/same-on-all" || return 1
             done
             ;;
     esac

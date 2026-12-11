@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersBlue",
+    "Name": "Pers Blue Mountains",
+    "Description": "Dark wallpaper for Pers OS",
+    "Authors": [
+      {
+        "Name": "Pers OS"
+      }
+    ]
+  }
+}

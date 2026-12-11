@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Pers Green Mountains</name>
+    <filename>/usr/share/wallpapers/Pers/contents/images/3840x2160.png</filename>
+    <filename-dark>/usr/share/wallpapers/Pers/contents/images/3840x2160.png</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Purple Mountains</name>
+    <filename>/usr/share/wallpapers/PersPurple/contents/images/3840x2160.png</filename>
+    <filename-dark>/usr/share/wallpapers/PersPurple/contents/images/3840x2160.png</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Blue Mountains</name>
+    <filename>/usr/share/wallpapers/PersBlue/contents/images/3840x2160.png</filename>
+    <filename-dark>/usr/share/wallpapers/PersBlue/contents/images/3840x2160.png</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Milky Way</name>
+    <filename>/usr/share/wallpapers/PersMilkyWay/contents/images/3840x2160.png</filename>
+    <filename-dark>/usr/share/wallpapers/PersMilkyWay/contents/images/3840x2160.png</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+</wallpapers>

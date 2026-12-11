@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PersMilkyWay",
+    "Name": "Pers Milky Way",
+    "Description": "Dark wallpaper for Pers OS",
+    "Authors": [
+      {
+        "Name": "Pers OS"
+      }
+    ]
+  }
+}

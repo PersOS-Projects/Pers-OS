@@ -9,6 +9,7 @@ check() {
         bash -n "$path"
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
+                assets/wallpapers/PersPurple.svg assets/wallpapers/PersBlue.svg assets/wallpapers/PersMilkyWay.svg \
                 apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
@@ -145,6 +146,16 @@ install -m644 assets/logo.png "$image/etc/calamares/branding/pers/logo.png"
 rsvg-convert -w 320 -h 180 -o "$image/etc/calamares/branding/pers/mountains.png" assets/wallpaper.svg
 install -m644 assets/wallpaper.svg "$image/usr/share/wallpapers/Pers/contents/images/3840x2160.svg"
 rsvg-convert -w 3840 -h 2160 -o "$image/usr/share/wallpapers/Pers/contents/images/3840x2160.png" assets/wallpaper.svg
+# Render the desktop variants and expose a shared directory for wallpaper pickers.
+for name in Pers PersPurple PersBlue PersMilkyWay; do
+    wallpaper_dir="$image/usr/share/wallpapers/$name/contents/images"
+    if [[ $name != Pers ]]; then
+        install -d -m755 "$wallpaper_dir"
+        rsvg-convert -w 3840 -h 2160 -o "$wallpaper_dir/3840x2160.png" "assets/wallpapers/$name.svg"
+    fi
+    install -d -m755 "$image/usr/share/backgrounds/pers"
+    ln -s "../../wallpapers/$name/contents/images/3840x2160.png" "$image/usr/share/backgrounds/pers/$name.png"
+done
 install -Dm644 "$profile/grub/pers-wallpaper.png" "$image/usr/share/pers/boot/wallpaper.png"
 install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
