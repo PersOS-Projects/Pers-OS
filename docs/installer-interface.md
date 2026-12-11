@@ -2,7 +2,7 @@
 
 Pers Welcome now has a welcome page and a separate About Pers OS page.
 The About text describes the Arch Linux package base, Calamares, Qt and
-all five desktop choices. The version is taken from the build's VERSION
+the four desktop choices currently offered in Calamares; Hyprland is temporarily unavailable in the installer. The version is taken from the build's VERSION
 file through PERS_VERSION. It does not describe the distribution as a
 custom kernel or restrict it to one desktop.
 
@@ -20,8 +20,9 @@ An exit code of zero only means the installer closed: the app does not
 claim installation succeeded without checking the installer's final screen.
 
 Calamares uses matching dark surfaces, green progress/navigation colors,
-readable fields and focus outlines. Its screen sequence and disk confirmation
-steps are unchanged.
+readable fields and focus outlines. The desktop selector offers KDE Plasma,
+COSMIC, GNOME, and XFCE; Hyprland is temporarily disabled there. Its screen
+sequence and disk confirmation steps are unchanged.
 
 ## Kitty diagnostics
 

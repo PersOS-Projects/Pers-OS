@@ -49,7 +49,6 @@ public:
         m_desktop->addItem(tr("KDE Plasma (default)"), "plasma");
         m_desktop->addItem(QStringLiteral("COSMIC"), "cosmic");
         m_desktop->addItem(QStringLiteral("GNOME"), "gnome");
-        m_desktop->addItem(QStringLiteral("Hyprland"), "hyprland");
         m_desktop->addItem(QStringLiteral("XFCE"), "xfce");
 
         m_login = new QComboBox;
