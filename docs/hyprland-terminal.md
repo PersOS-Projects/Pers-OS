@@ -1,9 +1,8 @@
 # Hyprland terminal
 
-Hyprland's Lua config sets Alacritty as the terminal on Super+Q and
-Super+Enter. The config is installed at `~/.config/hypr/hyprland.lua`, which
-is the path used by current Hyprland releases. Pers OS also installs the
-older `hyprland.conf` for compatibility with older package versions.
+Pers Hyprland uses the packaged UWSM-managed session. Super+Q and
+Super+Enter launch Alacritty through UWSM, which keeps the terminal integrated
+with the systemd graphical session.
 
 The installer creates `~/.config/alacritty/alacritty.toml` for Hyprland users.
 It applies the Pers green color scheme and selects Alacritty's GLES2 renderer

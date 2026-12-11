@@ -15,7 +15,7 @@ user_uid=$(id -u "$username")
     echo "Could not find the home directory for $username." >&2
     exit 1
 }
-packages=(hyprland alacritty hyprlauncher hyprpaper hyprlock dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
+packages=(hyprland uwsm alacritty hyprlauncher hyprpaper hyprlock dolphin xorg-xwayland mesa xdg-desktop-portal-hyprland)
 pacman -S --noconfirm "${packages[@]}"
 
 config_dir="$user_home/.config/hypr"
@@ -27,4 +27,4 @@ for config_name in hyprpaper.conf hyprlock.conf; do
     install -o "$username" -g "$user_group" -m644 \
         "/usr/share/pers/$config_name" "$config_dir/$config_name"
 done
-echo "Reinstalled Hyprland and Alacritty, installed the Pers Lua config and Alacritty profile. Restart and select the Hyprland session."
+echo "Reinstalled Hyprland with UWSM, Alacritty, the Pers Lua config, and the UWSM environment profile. Restart and select the Hyprland session."

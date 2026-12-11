@@ -8,6 +8,8 @@ mkdir -p "$config_dir"
 test -r /usr/share/pers/hyprland.lua
 test -r /usr/share/pers/hyprland.conf
 test -r /usr/share/pers/alacritty.toml
+test -r /usr/share/pers/uwsm-env
+test -x /usr/bin/uwsm
 test -x /usr/bin/alacritty
 backup_suffix=$(date +%Y%m%d-%H%M%S)
 for config_name in hyprland.lua hyprland.conf; do
@@ -26,6 +28,14 @@ if [[ -e $alacritty_config ]] && ! cmp -s /usr/share/pers/alacritty.toml "$alacr
     cp -a -- "$alacritty_config" "$alacritty_config.$backup_suffix.bak"
 fi
 install -m644 /usr/share/pers/alacritty.toml "$alacritty_config"
+
+uwsm_dir="$config_home/uwsm"
+uwsm_env="$uwsm_dir/env"
+install -d -m755 "$uwsm_dir"
+if [[ -e $uwsm_env ]] && ! cmp -s /usr/share/pers/uwsm-env "$uwsm_env"; then
+    cp -a -- "$uwsm_env" "$uwsm_env.$backup_suffix.bak"
+fi
+install -m644 /usr/share/pers/uwsm-env "$uwsm_env"
 
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl reload

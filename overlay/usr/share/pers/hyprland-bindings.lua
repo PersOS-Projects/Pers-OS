@@ -5,13 +5,17 @@ hl.unbind("SUPER + Return")
 hl.unbind("SUPER + B")
 hl.unbind("SUPER + M")
 
+local function launch(command)
+    return hl.dsp.exec_cmd("uwsm app -- " .. command)
+end
+
 local terminal = "/usr/bin/alacritty"
-hl.bind("SUPER + Q", hl.dsp.exec_cmd(terminal))
+hl.bind("SUPER + Q", launch(terminal))
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal))
-hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
-hl.bind("SUPER + B", hl.dsp.exec_cmd("firefox"))
-hl.bind("SUPER + D", hl.dsp.exec_cmd("hyprlauncher"))
-hl.bind("SUPER + K", hl.dsp.exec_cmd("pers-keys"))
+hl.bind("SUPER + E", launch("dolphin"))
+hl.bind("SUPER + B", launch("firefox"))
+hl.bind("SUPER + D", launch("hyprlauncher"))
+hl.bind("SUPER + K", launch("pers-keys"))
 hl.bind("SUPER + W", hl.dsp.window.close())
 hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + F", hl.dsp.exec_cmd("hyprctl dispatch fullscreen 0"))
