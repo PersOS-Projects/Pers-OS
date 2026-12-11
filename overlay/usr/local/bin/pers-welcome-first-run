@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app=/usr/bin/pers-welcome
+[[ -x $app ]] || exit 0
+
+# The live user's home is recreated for each boot, so show the welcome app on
+# every live session. Installed systems get it once, on their first KDE login.
+if [[ -d /run/archiso/bootmnt ]]; then
+    exec "$app"
+fi
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/pers-welcome"
+[[ -e $state/completed ]] && exit 0
+"$app"
+mkdir -p "$state"
+touch "$state/completed"

@@ -1,6 +1,11 @@
 # Installer interface
 
-Pers Welcome now has a welcome page and a separate About Pers OS page.
+Pers Welcome now replaces the KDE Welcome Center on the live KDE desktop and
+on the first KDE login after installation. The KDE first-run and update pages
+are disabled for new users. Pers Welcome remains available in the installed
+system and runs once; the live session shows it each boot.
+
+Pers Welcome has a welcome page and a separate About Pers OS page.
 The About text describes the Arch Linux package base, Calamares, Qt and
 the four desktop choices currently offered in Calamares; Hyprland is temporarily unavailable in the installer. The version is taken from the build's VERSION
 file through PERS_VERSION. It does not describe the distribution as a

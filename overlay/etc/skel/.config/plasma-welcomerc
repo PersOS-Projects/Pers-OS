@@ -1,0 +1,4 @@
+[General]
+# Use Pers Welcome instead of opening the KDE Welcome Center on first login.
+LastSeenVersion=99.0.0
+ShowUpdatePage=false

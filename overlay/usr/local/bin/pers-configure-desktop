@@ -138,7 +138,7 @@ if pacman -Qq calamares >/dev/null 2>&1; then
     pacman -R --noconfirm calamares
 fi
 rm -rf /etc/calamares
-rm -f /usr/bin/pers-welcome /usr/local/bin/pers-installer \
+rm -f /usr/local/bin/pers-installer /usr/share/applications/pers-installer.desktop \
     /usr/local/bin/pers-calamares-root /usr/local/bin/pers-installed-cleanup \
     /usr/local/bin/pers-configure-desktop /usr/local/bin/pers-boot-check \
     /usr/local/bin/pers-live /usr/share/pers/desktop-packages.sh

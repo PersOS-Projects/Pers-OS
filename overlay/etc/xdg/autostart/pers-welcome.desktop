@@ -2,7 +2,7 @@
 Type=Application
 Name=Welcome to Pers Linux
 Name[fa]=به پرش لینوکس خوش آمدید
-Exec=/usr/local/bin/pers-installer
+Exec=/usr/local/bin/pers-welcome-first-run
 Icon=pers-linux
 OnlyShowIn=KDE;
 Terminal=false
