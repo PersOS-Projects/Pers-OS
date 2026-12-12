@@ -35,36 +35,26 @@ jobs:
           sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /opt/ghc
           sudo apt-get clean
           df -h /
-      - name: Build native Qt app and pinned Calamares package
+      - name: Check available disk space
         run: |
-          mkdir -p build
-          docker run --rm -v "$PWD:/project:ro" -v "$PWD/build:/output" archlinux:base-devel bash -euxc '
-            pacman-key --init
-            pacman-key --populate archlinux
-            pacman -Syu --noconfirm git sudo cmake ninja qt6-base kglobalaccel
-            useradd -m builder
-            printf "builder ALL=(root) NOPASSWD: /usr/bin/pacman\n" > /etc/sudoers.d/builder
-            chmod 0440 /etc/sudoers.d/builder
-            chown builder:builder /output
-            runuser -u builder -- bash /project/scripts/build-dependencies.sh /output
-          '
-      - name: Build official Archiso-derived ISO
-        run: |
-          # The package, repository database and native binaries are already in build/.
-          # The Calamares compilation tree is no longer needed.
-          sudo rm -rf -- "$GITHUB_WORKSPACE/build/calamares-src"
-          df -h .
           available=$(df -B1 --output=avail . | tail -n 1)
           if (( available < 16 * 1024 * 1024 * 1024 )); then
             echo "Insufficient free disk space for Archiso (need at least 16 GiB)" >&2
             exit 1
           fi
-          mkdir -p out
+      - name: Build Calamares and ISO against one Arch package snapshot
+        run: |
+          mkdir -p build out
           docker run --rm --privileged -v "$PWD:/project" archlinux:base-devel bash -euxc '
             pacman-key --init
             pacman-key --populate archlinux
-            pacman -Syu --noconfirm archiso grub syslinux mtools dosfstools librsvg ttf-dejavu xorg-xcursorgen
-            pacman -Scc --noconfirm
+            pacman -Syu --noconfirm git sudo cmake ninja qt6-base kglobalaccel archiso grub syslinux mtools dosfstools librsvg ttf-dejavu xorg-xcursorgen
+            useradd -m builder
+            printf "builder ALL=(root) NOPASSWD: /usr/bin/pacman\n" > /etc/sudoers.d/builder
+            chmod 0440 /etc/sudoers.d/builder
+            chown -R builder:builder /project/build
+            runuser -u builder -- bash /project/scripts/build-dependencies.sh /project/build
+            rm -rf -- /project/build/calamares-src
             cd /project
             bash build-iso.sh
           '
