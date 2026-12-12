@@ -1,6 +1,6 @@
 pkgname=pers-color-emoji
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Color emoji for Pers OS and its emoji picker'
 arch=('any')
 url='https://github.com/PersOS-Projects/Pers-OS'
@@ -11,7 +11,8 @@ source=('https://registry.npmjs.org/@lobehub/fluent-emoji-3d/-/fluent-emoji-3d-1
 sha256sums=('c1bb7eee7de090205a232518a9ab4adb3df458bfbe8a1f78232991194c8b2e58')
 
 build() {
-    c++ -std=c++17 -O2 "$startdir/render.cpp" -o render $(pkg-config --cflags --libs Qt6Gui)
+    # Qt exports protected data symbols that require position-independent code.
+    c++ -std=c++17 -O2 -fPIC "$startdir/render.cpp" -o render $(pkg-config --cflags --libs Qt6Gui)
     python "$startdir/font.py" /usr/share/fonts/noto/NotoColorEmoji.ttf \
         "$startdir/emojis.tsv" package/assets ./render PersColorEmoji.ttf
 }
