@@ -117,6 +117,13 @@ esac
 # is enabled, even when another manager is required by a desktop package.
 ln -sfn "/usr/lib/systemd/system/$service" /etc/systemd/system/display-manager.service
 
+if [[ $desktop == xfce ]]; then
+    setpriv --reuid="$user_uid" --regid="$user_gid" --init-groups -- \
+        env HOME="$user_home" XDG_CONFIG_HOME="$user_home/.config" XDG_CURRENT_DESKTOP=XFCE \
+        /usr/local/bin/pers-repair-xfce ||
+        echo 'Could not apply XFCE defaults. Run pers-repair-xfce after login.' >&2
+fi
+
 # Install the config file this Hyprland release actually loads (Lua),
 # while retaining the conf file for older package versions.
 if [[ $desktop == hyprland ]]; then

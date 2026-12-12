@@ -15,7 +15,11 @@ The grid and preview use **Pers Color Emoji** by default. It includes glossy
 faces, shaded 3D artwork across categories, and color glyphs for variants such
 as different skin tones, flags and joined families. A locally installed Apple
 Color Emoji font still takes priority. Noto Color Emoji remains available as
-a fallback. Pers OS does not distribute Apple's font.
+a fallback. Select **Load Apple Emoji…** and choose your local Apple Color
+Emoji font to use Apple's artwork in the picker. Keep that file in place
+between launches. The picker displays the selected font family above the grid.
+For a private ISO, set `PERS_EMOJI_FONT` to an absolute path to the font
+before running the build.
 
 The clipboard carries the original Unicode text. Apps, websites and other
 devices may display their own designs. The portable picker also loads

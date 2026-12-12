@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Run as the XFCE user. Calamares also runs this once for XFCE installs.
+set -euo pipefail
+if (( EUID == 0 )); then
+    echo 'Run this as your XFCE desktop user, without sudo.' >&2
+    exit 1
+fi
+case ":${XDG_CURRENT_DESKTOP:-}:" in
+    *:XFCE:*|*:Xfce:*|*:xfce:*) ;;
+    *) echo 'No changes made outside XFCE.' >&2; exit 1 ;;
+esac
+config=${XDG_CONFIG_HOME:-"$HOME/.config"}
+labwc="$config/xfce4/labwc"
+environment="$labwc/environment"
+template=/usr/share/xfce4/labwc/labwc-environment
+defaults=/etc/xdg/fastfetch/config.jsonc
+fetch="$config/fastfetch/config.jsonc"
+umask 077
+mkdir -p "$labwc" "$config/fastfetch"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+
+# Keep the first backup, and leave linked or user-managed files untouched.
+apply_config() {
+    local source=$1 target=$2
+    [[ ! -e $target ]] || ! cmp -s "$source" "$target" || return 0
+    if [[ -L $target || ( -e $target && ! -f $target ) ]]; then
+        echo "Kept custom path: $target"
+        return 0
+    fi
+    if [[ -f $target && ! -e $target.pers-backup ]]; then
+        cp -p -- "$target" "$target.pers-backup"
+    fi
+    local tmp
+    tmp=$(mktemp "$target.XXXXXX")
+    cat "$source" > "$tmp"
+    mv -f -- "$tmp" "$target"
+    echo "Updated $target"
+}
+
+# startxfce4 --wayland uses this file in preference to /etc/environment.
+# Start with the packaged keyboard settings on a fresh install.
+if [[ ! -e $labwc/lock && ! -L $environment ]]; then
+    source_env=$template
+    if [[ -f $environment ]]; then source_env=$environment; fi
+    if [[ -f $source_env ]]; then
+        cp -- "$source_env" "$scratch/environment"
+    else
+        printf 'XKB_DEFAULT_LAYOUT=us\nXKB_DEFAULT_MODEL=pc104\n' > "$scratch/environment"
+    fi
+    if [[ -s /usr/share/icons/PersCursor/cursors/left_ptr && -s /usr/share/icons/PersCursor/cursors/default ]]; then
+        sed -i -E 's/^XCURSOR_THEME=(Adwaita|default)$/XCURSOR_THEME=PersCursor/' "$scratch/environment"
+        grep -q '^XCURSOR_THEME=' "$scratch/environment" || printf '\nXCURSOR_THEME=PersCursor\n' >> "$scratch/environment"
+        grep -q '^XCURSOR_SIZE=' "$scratch/environment" || printf 'XCURSOR_SIZE=24\n' >> "$scratch/environment"
+    fi
+    # VMware SVGA can accept a hardware cursor plane without displaying it.
+    # Limit the workaround to labwc on this virtual GPU, even under VirtualBox.
+    if grep -qix 0x15ad /sys/class/drm/card[0-9]*/device/vendor 2>/dev/null ||
+       [[ $(systemd-detect-virt --vm 2>/dev/null || true) == vmware ]]; then
+        grep -q '^WLR_NO_HARDWARE_CURSORS=' "$scratch/environment" ||
+            printf '\nWLR_NO_HARDWARE_CURSORS=1\n' >> "$scratch/environment"
+    fi
+    apply_config "$scratch/environment" "$environment"
+fi
+
+# Fastfetch otherwise takes the file logo color from the detected base distro.
+# Only patch the stock Pers profile for the selected XFCE user.
+if [[ -f $defaults && ! -L $fetch && ! -f $config/fastfetch/config.json ]] &&
+   { [[ ! -e $fetch ]] || cmp -s "$fetch" "$defaults"; } &&
+   grep -q '"/usr/share/fastfetch/logos/pers"' "$defaults"; then
+    sed '/"source": "\/usr\/share\/fastfetch\/logos\/pers",/a\    "color": { "1": "green" },' "$defaults" > "$scratch/fastfetch"
+    apply_config "$scratch/fastfetch" "$fetch"
+fi
+echo 'Run fastfetch again. Log out and back in to reload the XFCE pointer.'

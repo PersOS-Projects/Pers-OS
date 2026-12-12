@@ -19,7 +19,8 @@ check() {
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
                 overlay/etc/calamares/branding/pers/stylesheet.qss \
                 overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \
-                packaging/calamares/persdesktop/CMakeLists.txt ; do
+                packaging/calamares/persdesktop/CMakeLists.txt packaging/calamares/mount-selinux.patch \
+                overlay/usr/local/bin/pers-repair-xfce ; do
         [[ -s $path ]] || { echo "Missing $path" >&2; return 1; }
     done
     [[ $(< VERSION) =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -37,15 +38,19 @@ case ${1:-} in
     *) echo "Usage: $0 [--check|--iso-only]" >&2; exit 2 ;;
 esac
 if [[ $EUID != 0 ]]; then
+    font_env=()
+    if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
+        font_env=(--preserve-env=PERS_EMOJI_FONT)
+    fi
     if (( iso_only )); then
         # ISO-only consumes existing artifacts without changing package versions.
-        exec sudo bash "$0" --iso-only
+        exec sudo "${font_env[@]}" bash "$0" --iso-only
     fi
     # Upgrade Arch first so Calamares is compiled against the same ABI that
     # mkarchiso will install. Package compilation itself remains unprivileged.
     sudo pacman -Syu --needed --noconfirm archlinux-keyring
     bash scripts/build-dependencies.sh
-    exec sudo bash "$0" --iso-only
+    exec sudo "${font_env[@]}" bash "$0" --iso-only
 fi
 command -v mkarchiso >/dev/null
 command -v rsvg-convert >/dev/null || { echo 'Install librsvg on the Archiso build host.' >&2; exit 1; }
@@ -187,6 +192,10 @@ for name in Pers PersPurple PersBlue PersMilkyWay; do
         install -d -m755 "$wallpaper_dir"
         rsvg-convert -w 3840 -h 2160 -o "$wallpaper_dir/3840x2160.png" "assets/wallpapers/$name.svg"
     fi
+    # Calamares displays picture slides at their original pixel size.
+    slide=assets/wallpaper.svg
+    if [[ $name != Pers ]]; then slide="assets/wallpapers/$name.svg"; fi
+    rsvg-convert -w 560 -h 315 -o "$image/etc/calamares/branding/pers/$name.png" "$slide"
     install -d -m755 "$image/usr/share/backgrounds/pers"
     ln -s "../../wallpapers/$name/contents/images/3840x2160.png" "$image/usr/share/backgrounds/pers/$name.png"
 done

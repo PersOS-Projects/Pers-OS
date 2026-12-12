@@ -23,4 +23,7 @@ style:
   SidebarBackgroundCurrent: '#a4e7c2'
   SidebarTextCurrent: '#10251c'
 slideshow:
-  - /etc/calamares/branding/pers/logo.png
+  - Pers.png
+  - PersBlue.png
+  - PersPurple.png
+  - PersMilkyWay.png

@@ -9,7 +9,7 @@ mkdir -p "$output/repo" "$output/native" "$output/calamares-src"
 cmake -S "$root/apps/welcome" -B "$output/native" -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build "$output/native" --parallel 3
 ctest --test-dir "$output/native" --output-on-failure
-install -m644 "$root/packaging/calamares/PKGBUILD" "$output/calamares-src/PKGBUILD"
+install -m644 "$root"/packaging/calamares/{PKGBUILD,mount-selinux.patch} -t "$output/calamares-src"
 install -Dm644 "$root"/packaging/calamares/persdesktop/* -t "$output/calamares-src/persdesktop"
 cd "$output/calamares-src"
 # Use only artifacts from this invocation, even after a local version upgrade.
