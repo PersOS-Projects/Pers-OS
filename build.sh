@@ -37,23 +37,25 @@ case ${1:-} in
 esac
 if [[ $EUID != 0 ]]; then
     if (( iso_only )); then
-        # Only mkarchiso needs root; nothing is compiled in this mode.
+        # ISO-only consumes existing artifacts without changing package versions.
         exec sudo bash "$0" --iso-only
     fi
-    # Package compilation must run as a normal user; only mkarchiso needs root.
+    # Upgrade Arch first so Calamares is compiled against the same ABI that
+    # mkarchiso will install. Package compilation itself remains unprivileged.
+    sudo pacman -Syu --needed --noconfirm archlinux-keyring
     bash scripts/build-dependencies.sh
-    exec sudo bash "$0"
+    exec sudo bash "$0" --iso-only
 fi
 command -v mkarchiso >/dev/null
 command -v rsvg-convert >/dev/null || { echo 'Install librsvg on the Archiso build host.' >&2; exit 1; }
 command -v grub-mkfont >/dev/null
 command -v xcursorgen >/dev/null || { echo 'Install xorg-xcursorgen on the Archiso build host.' >&2; exit 1; }
-# pacman verifies every official Arch package during mkarchiso, and a stale
-# archlinux-keyring is the usual cause of "invalid or corrupted package (PGP
-# signature)". Refresh the keyring package and trust the Arch master keys; this
-# is offline once the sync database is there and no keyserver is contacted.
-pacman -Sy --needed --noconfirm archlinux-keyring
-bash overlay/usr/local/bin/pers-pacman-keys
+# Keep the host fully synchronized with the repositories before building
+# Calamares. The package and mkarchiso must see the same kpmcore ABI.
+if (( ! iso_only )); then
+    pacman -Syu --needed --noconfirm archlinux-keyring
+    bash overlay/usr/local/bin/pers-pacman-keys
+fi
 version=$(< VERSION)
 repo="$root/build/repo"
 shopt -s nullglob
@@ -81,8 +83,9 @@ build_unprivileged() {
     packages=("$repo"/calamares-[0-9]*.pkg.tar.zst)
 }
 
-if (( ! iso_only )) && { (( ${#packages[@]} != 1 )) || [[ ! -x $root/build/native/pers-welcome ]] \
-    || [[ ! -x $root/build/native/pers-keys ]] || [[ ! -x $root/build/native/pers-emojys ]] || [[ ! -x $root/build/native/pers-calculator ]]; }; then
+if (( ! iso_only )); then
+    # Rebuild on every full ISO build. A package left in build/ may target an
+    # older kpmcore SONAME than the packages mkarchiso currently installs.
     build_unprivileged
 fi
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
