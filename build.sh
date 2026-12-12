@@ -10,7 +10,7 @@ check() {
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
                 assets/wallpapers/PersPurple.svg assets/wallpapers/PersBlue.svg assets/wallpapers/PersMilkyWay.svg \
-                apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
+                apps/welcome/calculator.cpp overlay/usr/share/applications/pers-calculator.desktop apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
                 overlay/usr/share/applications/pers-terminal.desktop \
@@ -82,13 +82,14 @@ build_unprivileged() {
 }
 
 if (( ! iso_only )) && { (( ${#packages[@]} != 1 )) || [[ ! -x $root/build/native/pers-welcome ]] \
-    || [[ ! -x $root/build/native/pers-keys ]] || [[ ! -x $root/build/native/pers-emojys ]]; }; then
+    || [[ ! -x $root/build/native/pers-keys ]] || [[ ! -x $root/build/native/pers-emojys ]] || [[ ! -x $root/build/native/pers-calculator ]]; }; then
     build_unprivileged
 fi
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-welcome ]] || { echo 'Build the C++ welcome app using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy's using make packages." >&2; exit 1; }
+[[ -x $root/build/native/pers-calculator ]] || { echo "Build Pers Calculator using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"
@@ -160,6 +161,7 @@ install -Dm644 "$profile/grub/pers-wallpaper.png" "$image/usr/share/pers/boot/wa
 install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
 install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
+install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
 # Optional emoji artwork: PERS_EMOJI_FONT=<file> embeds the font you supply, and
 # fontconfig and Emojy's prefer it over the bundled Noto Color Emoji.
 if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
@@ -202,7 +204,7 @@ done < <(find "$image/usr/local/bin" -type f -name 'pers-*' -print0)
 printf '\nfile_permissions["/usr/bin/pers-welcome"]="0:0:755"\nfile_permissions["/etc/sudoers.d/10-pers-wheel"]="0:0:440"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
-printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\nfile_permissions["/usr/bin/pers-calculator"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"
 # Explicitly select the configuration that adds the local [pers] repository.
 # mkarchiso otherwise defaults to the host /etc/pacman.conf.

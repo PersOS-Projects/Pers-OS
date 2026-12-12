@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pers Calculator
+Name[fa]=ماشین‌حساب پرس
+Comment=Standard and scientific calculator
+Exec=pers-calculator
+Icon=accessories-calculator
+Terminal=false
+Categories=Utility;Calculator;

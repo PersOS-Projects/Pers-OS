@@ -26,3 +26,8 @@ target_link_libraries(pers-emojys PRIVATE Qt6::Widgets)
 target_compile_options(pers-emojys PRIVATE -Wall -Wextra -Wpedantic)
 qt_add_resources(pers-emojys "emoji-data" PREFIX "/" FILES emojis.tsv)
 install(TARGETS pers-emojys RUNTIME DESTINATION bin)
+
+add_executable(pers-calculator calculator.cpp)
+target_link_libraries(pers-calculator PRIVATE Qt6::Widgets)
+target_compile_options(pers-calculator PRIVATE -Wall -Wextra -Wpedantic)
+install(TARGETS pers-calculator RUNTIME DESTINATION bin)
