@@ -33,7 +33,25 @@ install -m644 "${runtime[0]}" "$staging/repo/"
 # otherwise fetch a different SONAME after mirror/database updates.
 kpmcore_version=$(pacman -Q kpmcore)
 kpmcore_version=${kpmcore_version#kpmcore }
-sudo pacman -Sw --noconfirm --cachedir "$staging/repo" "kpmcore=$kpmcore_version"
+# Query repository metadata without starting a privileged transaction.
+metadata=$(pacman -Sddp --print-format '%n %v %f %h %l %g' "kpmcore=$kpmcore_version")
+read -r runtime_name runtime_version runtime_filename runtime_sha runtime_url runtime_signature <<< "$metadata"
+if [[ $runtime_name != kpmcore || $runtime_version != "$kpmcore_version" ||
+      ! $runtime_filename =~ ^kpmcore-[^/]+\.pkg\.tar\.zst$ ||
+      ! $runtime_sha =~ ^[[:xdigit:]]{64}$ ]]; then
+    echo 'Could not resolve matching kpmcore metadata; update Arch and rebuild.' >&2
+    exit 1
+fi
+runtime_archive="$staging/repo/$runtime_filename"
+if [[ -r /var/cache/pacman/pkg/$runtime_filename ]]; then
+    cp -- "/var/cache/pacman/pkg/$runtime_filename" "$runtime_archive"
+else
+    curl --fail --location --retry 3 --output "$runtime_archive" "$runtime_url"
+fi
+printf '%s  %s\n' "$runtime_sha" "$runtime_archive" | sha256sum --check -
+if [[ -n $runtime_signature ]]; then
+    printf '%s' "$runtime_signature" | base64 --decode > "$runtime_archive.sig"
+fi
 kpmcore_archives=("$staging/repo"/kpmcore-*.pkg.tar.zst)
 (( ${#kpmcore_archives[@]} == 1 )) || {
     echo 'Could not obtain the build-time kpmcore archive; update Arch and rebuild.' >&2
