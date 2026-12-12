@@ -1,0 +1,18 @@
+--- a/src/modules/mount/main.py
++++ b/src/modules/mount/main.py
+@@ -249,7 +249,8 @@
+-    try:
+-        subprocess.call(['chcon', '--reference=' + raw_mount_point, mount_point])
+-    except FileNotFoundError as e:
+-        libcalamares.utils.warning(str(e))
+-    except OSError:
+-        libcalamares.utils.error("Cannot run 'chcon' normally.")
+-        raise
++    if os.path.exists('/sys/fs/selinux/enforce'):
++        try:
++            subprocess.call(['chcon', '--reference=' + raw_mount_point, mount_point])
++        except FileNotFoundError as e:
++            libcalamares.utils.warning(str(e))
++        except OSError:
++            libcalamares.utils.error("Cannot run 'chcon' normally.")
++            raise

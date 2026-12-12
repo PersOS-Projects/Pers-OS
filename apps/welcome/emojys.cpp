@@ -2,6 +2,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QFile>
+#include <QFileDialog>
 #include <QFont>
 #include <QFontDatabase>
 #include <QFrame>
@@ -10,11 +11,13 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QMessageBox>
 #include <QSize>
 #include <QStringList>
 #include <QPushButton>
 #include <QSettings>
 #include <QShortcut>
+#include <QTextLayout>
 #include <QVBoxLayout>
 #include <QVector>
 
@@ -106,6 +109,8 @@ int main(int argc, char **argv) {
     count->setObjectName("count");
     count->setAlignment(Qt::AlignCenter);
     header->addWidget(count, 0, Qt::AlignTop);
+    auto *chooseFont = new QPushButton("Load Apple Emoji…");
+    header->addWidget(chooseFont, 0, Qt::AlignTop);
     layout->addLayout(header);
 
     auto *controls = new QHBoxLayout;
@@ -137,21 +142,47 @@ int main(int argc, char **argv) {
     grid->setUniformItemSizes(true);
     grid->setAccessibleName("Emoji grid");
 
-    QString emojiFamily;
-    const QStringList installedFonts = QFontDatabase::families();
-    for (const QString &candidate : {QStringLiteral("Apple Color Emoji"),
-                                     QStringLiteral("Noto Color Emoji"),
-                                     QStringLiteral("Noto Emoji")}) {
-        for (const QString &installed : installedFonts) {
-            if (installed.compare(candidate, Qt::CaseInsensitive) == 0) {
-                emojiFamily = installed;
-                break;
-            }
+    // The portable build can load the same font without installing it globally.
+    const auto localFont = app.applicationDirPath() + "/PersColorEmoji.ttf";
+    if (QFile::exists(localFont) && QFontDatabase::addApplicationFont(localFont) < 0)
+        qWarning("Could not load the bundled Pers Color Emoji font");
+    const QString appleFamily = "Apple Color Emoji";
+    auto loadAppleFont = [&](const QString &path) {
+        const int id = QFontDatabase::addApplicationFont(path);
+        if (id < 0) return false;
+        if (QFontDatabase::applicationFontFamilies(id).contains(appleFamily, Qt::CaseInsensitive))
+            return true;
+        QFontDatabase::removeApplicationFont(id);
+        return false;
+    };
+    const QString savedAppleFont = settings.value("appleFont").toString();
+    if (!savedAppleFont.isEmpty() && !loadAppleFont(savedAppleFont))
+        qWarning("Could not reload the selected Apple Color Emoji font");
+
+    QStringList emojiFamilies;
+    auto selectEmojiFont = [&] {
+        emojiFamilies.clear();
+        const QStringList installedFonts = QFontDatabase::families();
+        for (const QString &candidate : {appleFamily, QStringLiteral("Pers Color Emoji"),
+                                         QStringLiteral("Noto Color Emoji"), QStringLiteral("Noto Emoji")}) {
+            if (installedFonts.contains(candidate, Qt::CaseInsensitive))
+                emojiFamilies.append(candidate);
         }
-        if (!emojiFamily.isEmpty()) break;
-    }
-    QFont emojiFont(emojiFamily.isEmpty() ? QApplication::font().family() : emojiFamily);
-    emojiFont.setPointSize(30);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+        QFontDatabase::setApplicationEmojiFontFamilies(emojiFamilies);
+#endif
+        QFont font = QApplication::font();
+        if (!emojiFamilies.isEmpty()) {
+            font.setFamilies(emojiFamilies);
+            if (emojiFamilies.first() == "Pers Color Emoji")
+                font.setStyleStrategy(QFont::NoFontMerging);
+        }
+        font.setPixelSize(40);
+        subtitle->setText(emojiFamilies.isEmpty() ? QString("Using the system font")
+                                                  : "Artwork: " + emojiFamilies.first());
+        return font;
+    };
+    const QFont emojiFont = selectEmojiFont();
     grid->setFont(emojiFont);
     layout->addWidget(grid, 1);
 
@@ -194,7 +225,10 @@ int main(int argc, char **argv) {
                 keywords += " happy خنده";
             if (!query.isEmpty() && !keywords.contains(query, Qt::CaseInsensitive) &&
                 !e.glyph.contains(query)) continue;
-            auto *item = new QListWidgetItem(e.glyph, grid);
+            auto *item = new QListWidgetItem(e.glyph);
+            // Put a pasted glyph before longer matches such as ❤️‍🔥 for ❤️.
+            if (e.glyph == query) grid->insertItem(0, item);
+            else grid->addItem(item);
             item->setTextAlignment(Qt::AlignCenter);
             item->setToolTip(e.name + " · " + e.group);
             item->setData(Qt::UserRole, e.name);
@@ -236,6 +270,20 @@ int main(int argc, char **argv) {
     QObject::connect(category, &QComboBox::currentTextChanged, &window,
         [&](const QString &) { refresh(); });
     QObject::connect(copy, &QPushButton::clicked, &window, copySelected);
+    QObject::connect(chooseFont, &QPushButton::clicked, &window, [&] {
+        const auto path = QFileDialog::getOpenFileName(&window, "Open Apple Color Emoji", {},
+                                                       "Font files (*.ttc *.ttf *.otf)");
+        if (path.isEmpty()) return;
+        if (!loadAppleFont(path)) {
+            QMessageBox::warning(&window, "Apple Color Emoji",
+                                 "This file did not load as Apple Color Emoji.");
+            return;
+        }
+        settings.setValue("appleFont", path);
+        const QFont font = selectEmojiFont();
+        grid->setFont(font);
+        previewGlyph->setFont(font);
+    });
     QObject::connect(grid, &QListWidget::itemClicked, &window,
         [&](QListWidgetItem *) { copySelected(); });
     QObject::connect(grid, &QListWidget::itemActivated, &window,
@@ -247,6 +295,31 @@ int main(int argc, char **argv) {
     QObject::connect(focusKey, &QShortcut::activated, search, [search] { search->setFocus(); });
 
     refresh();
+    if (app.arguments().contains("--self-test")) {
+        if (grid->count() != 3781 || !emojiFamilies.contains("Pers Color Emoji")) return 1;
+        // Check the installed Pers font even if another emoji font was supplied.
+        QFont testFont = grid->font();
+        testFont.setFamilies({"Pers Color Emoji"});
+        testFont.setStyleStrategy(QFont::NoFontMerging);
+        for (const auto &e : emojis) {
+            QTextLayout text(e.glyph, testFont);
+            text.beginLayout();
+            text.createLine();
+            text.endLayout();
+            const auto runs = text.glyphRuns();
+            if (runs.size() != 1 || runs.first().rawFont().familyName() != "Pers Color Emoji" ||
+                runs.first().glyphIndexes().size() != 1 || !runs.first().glyphIndexes().first()) {
+                qCritical("Failed to render %s", qPrintable(e.name));
+                return 1;
+            }
+        }
+        search->setText("sob");
+        if (previewGlyph->text() != "😭") return 1;
+        search->setText("❤️");
+        if (previewGlyph->text() != "❤️") return 1;
+        qInfo("Checked %d emoji and exact search", int(emojis.size()));
+        return 0;
+    }
     search->setFocus();
     window.show();
     return app.exec();

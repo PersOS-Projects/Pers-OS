@@ -5,12 +5,13 @@ cd "$root"
 
 check() {
     local path
-    for path in build.sh built.sh build-iso.sh scripts/*.sh packaging/calamares/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
+    for path in build.sh built.sh build-iso.sh scripts/*.sh packaging/*/PKGBUILD overlay/usr/local/bin/* overlay/root/customize_airootfs.sh overlay/usr/share/pers/desktop-packages.sh; do
         bash -n "$path"
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
                 assets/wallpapers/PersPurple.svg assets/wallpapers/PersBlue.svg assets/wallpapers/PersMilkyWay.svg \
                 apps/welcome/calculator.cpp overlay/usr/share/applications/pers-calculator.desktop apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
+                packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
                 overlay/usr/share/applications/pers-terminal.desktop \
@@ -18,7 +19,8 @@ check() {
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
                 overlay/etc/calamares/branding/pers/stylesheet.qss \
                 overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \
-                packaging/calamares/persdesktop/CMakeLists.txt ; do
+                packaging/calamares/persdesktop/CMakeLists.txt packaging/calamares/mount-selinux.patch \
+                overlay/usr/local/bin/pers-repair-xfce ; do
         [[ -s $path ]] || { echo "Missing $path" >&2; return 1; }
     done
     [[ $(< VERSION) =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -36,15 +38,19 @@ case ${1:-} in
     *) echo "Usage: $0 [--check|--iso-only]" >&2; exit 2 ;;
 esac
 if [[ $EUID != 0 ]]; then
+    font_env=()
+    if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
+        font_env=(--preserve-env=PERS_EMOJI_FONT)
+    fi
     if (( iso_only )); then
         # ISO-only consumes existing artifacts without changing package versions.
-        exec sudo bash "$0" --iso-only
+        exec sudo "${font_env[@]}" bash "$0" --iso-only
     fi
     # Upgrade Arch first so Calamares is compiled against the same ABI that
     # mkarchiso will install. Package compilation itself remains unprivileged.
     sudo pacman -Syu --needed --noconfirm archlinux-keyring
     bash scripts/build-dependencies.sh
-    exec sudo bash "$0" --iso-only
+    exec sudo "${font_env[@]}" bash "$0" --iso-only
 fi
 command -v mkarchiso >/dev/null
 command -v rsvg-convert >/dev/null || { echo 'Install librsvg on the Archiso build host.' >&2; exit 1; }
@@ -72,7 +78,11 @@ build_unprivileged() {
     fi
     home=$(getent passwd "$owner" | cut -d: -f6)
     echo "Building the native apps and Calamares package as $owner..."
-    mapfile -t dependencies < <(bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${depends[@]}" "${makedepends[@]}"' _ "$root/packaging/calamares/PKGBUILD")
+    mapfile -t dependencies < <(
+        for recipe in "$root"/packaging/{calamares,pers-color-emoji}/PKGBUILD; do
+            bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${depends[@]}" "${makedepends[@]}"' _ "$recipe"
+        done | sort -u
+    )
     dependencies+=(cmake ninja qt6-base kglobalaccel)
     pacman -S --needed --noconfirm "${dependencies[@]}"
     if [[ -d $root/build ]]; then
@@ -89,6 +99,8 @@ if (( ! iso_only )); then
     build_unprivileged
 fi
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
+emoji_packages=("$repo"/pers-color-emoji-*.pkg.tar.zst)
+(( ${#emoji_packages[@]} == 1 )) || { echo 'Build Pers Color Emoji using make packages.' >&2; exit 1; }
 # Refuse legacy artifacts that do not capture Calamares' kpmcore runtime.
 kpmcore_archives=("$repo"/kpmcore-*.pkg.tar.zst)
 (( ${#kpmcore_archives[@]} == 1 )) || {
@@ -180,6 +192,10 @@ for name in Pers PersPurple PersBlue PersMilkyWay; do
         install -d -m755 "$wallpaper_dir"
         rsvg-convert -w 3840 -h 2160 -o "$wallpaper_dir/3840x2160.png" "assets/wallpapers/$name.svg"
     fi
+    # Calamares displays picture slides at their original pixel size.
+    slide=assets/wallpaper.svg
+    if [[ $name != Pers ]]; then slide="assets/wallpapers/$name.svg"; fi
+    rsvg-convert -w 560 -h 315 -o "$image/etc/calamares/branding/pers/$name.png" "$slide"
     install -d -m755 "$image/usr/share/backgrounds/pers"
     ln -s "../../wallpapers/$name/contents/images/3840x2160.png" "$image/usr/share/backgrounds/pers/$name.png"
 done
@@ -188,8 +204,8 @@ install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
 install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
 install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
-# Optional emoji artwork: PERS_EMOJI_FONT=<file> embeds the font you supply, and
-# fontconfig and Emojy's prefer it over the bundled Noto Color Emoji.
+# Optional custom font. A locally supplied Apple Color Emoji takes priority
+# over Pers Color Emoji. Noto remains available for fallback.
 if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
     case ${PERS_EMOJI_FONT,,} in
         *.ttf|*.ttc|*.otf) ;;

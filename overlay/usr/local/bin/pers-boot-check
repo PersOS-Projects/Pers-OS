@@ -50,6 +50,8 @@ test -x /usr/bin/konsole
 test -r /home/perslinux/Desktop/firefox.desktop
 test -r /home/perslinux/Desktop/org.kde.konsole.desktop
 test -x /usr/bin/pers-keys
+test -s /usr/share/fonts/Pers/PersColorEmoji.ttf
+runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen /usr/bin/pers-emojys --self-test
 test -x /usr/bin/hyprpaper
 test -x /usr/bin/hyprlock
 test -s /usr/share/pers/hyprland.conf
