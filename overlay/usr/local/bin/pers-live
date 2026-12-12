@@ -2,7 +2,7 @@
 set -euo pipefail
 locale-gen
 passwd -l root
-id perslinux >/dev/null 2>&1 || useradd -m -G wheel,audio,video -s /bin/bash perslinux
+id perslinux >/dev/null 2>&1 || useradd -m -G wheel,audio,video -s /usr/bin/fish perslinux
 echo 'perslinux:perslinux' | chpasswd
 install -d -o perslinux -g perslinux /home/perslinux/Desktop
 install -o perslinux -g perslinux -m755 /usr/share/applications/pers-installer.desktop /home/perslinux/Desktop/

@@ -25,6 +25,7 @@ efibootmgr
 os-prober
 rsync
 fastfetch
+fish
 gcc
 make
 git

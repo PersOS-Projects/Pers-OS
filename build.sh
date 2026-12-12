@@ -99,6 +99,13 @@ echo "Staging the installed official Archiso releng profile: $profile"
 cp -a /usr/share/archiso/configs/releng/. "$profile/"
 cp -a overlay/. "$profile/airootfs/"
 
+# Releng uses Zsh for its recovery account. Keep root on a POSIX-compatible
+# shell before dropping Zsh from the image. Desktop accounts use Fish.
+if [[ -f $profile/airootfs/etc/passwd ]]; then
+    sed -i -E '/^root:/s@:[^:]*$@:/usr/bin/bash@' "$profile/airootfs/etc/passwd"
+fi
+rm -f -- "$profile/airootfs/root/.zlogin" "$profile/airootfs/root/.zshrc"
+
 # Do not reuse stale package archives from the host cache during pacstrap.
 printf '\n[options]\nCacheDir = %s\n\n' "$work/pacman-cache" >> "$profile/pacman.conf"
 
@@ -128,7 +135,7 @@ cat packages.txt >> "$profile/packages.x86_64"
 source overlay/usr/share/pers/desktop-packages.sh
 printf '%s\n' "${desktop_packages[@]}" "${login_packages[@]}" | tr ' ' '\n' >> "$profile/packages.x86_64"
 printf '\ncalamares\n' >> "$profile/packages.x86_64"
-awk 'NF && $1 !~ /^#/ && $1 != "cloud-init" && !seen[$1]++ {print $1}' "$profile/packages.x86_64" > "$work/package-list"
+awk 'NF && $1 !~ /^#/ && $1 != "cloud-init" && $1 != "zsh" && !seen[$1]++ {print $1}' "$profile/packages.x86_64" > "$work/package-list"
 install -m644 "$work/package-list" "$profile/packages.x86_64"
 [[ -s $repo/pers.db.tar.gz ]] || { echo 'Missing local repository database pers.db.tar.gz' >&2; exit 1; }
 # The local Pers repository is unsigned, so it needs no Pers key, keyring or

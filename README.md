@@ -9,6 +9,7 @@ An independent Arch Linux-based desktop distribution with a KDE Plasma live sess
 - Username: `perslinux`
 - Password: `perslinux` (live media only; no root login or SSH server enabled).
 - KDE Plasma Wayland, Breeze Dark, Persian and English locales, Firefox, Dolphin, Konsole, Kate, GCC/G++, Git and Fastfetch.
+- Fish is the default shell for the live desktop account and users created by Calamares.
 - **Wallpapers:** right-click the KDE Plasma desktop and open **Desktop and Wallpaper** to browse eight additional green wallpapers. Pers Linux Mountains is the default.
 - **Boot branding:** the green mountain wallpaper appears in the live UEFI GRUB menu, legacy BIOS Syslinux menu and the installed system's GRUB menu.
 - **FastKey (Super / Windows key):** `FastKey+K` opens the cheatsheet, `FastKey+W` closes the active window, `FastKey+Return` opens Konsole, and `FastKey+B` opens Firefox. The window overview moves to `FastKey+O`; regular KDE lock and window switch shortcuts remain available.
