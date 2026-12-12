@@ -26,15 +26,15 @@ On Arch Linux, one command builds everything:
 ./built.sh
 ```
 
-It installs the prerequisites, compiles the native apps and the Calamares package as your own user, runs mkarchiso, and prints the ISO path with its SHA-256. It asks for your password once when you are not root; run it as root (`su -c './built.sh'`) on a machine where sudo is not set up.
+It updates Arch packages first, compiles the native apps and Calamares as your own user, then runs mkarchiso against that same package set. This keeps the installer’s kpmcore ABI aligned with the ISO. It asks for your password for the system update and ISO build; run it as root (`su -c './built.sh'`) on a machine where sudo is not set up.
 
 The individual steps are still available:
 
 ```bash
 make check
-make packages   # unprivileged source build + C++ welcome and shortcut tests
-make iso        # builds packages as your user, then asks sudo for the Archiso step only
-make iso-only   # ISO only: packages nothing, uses the artifacts in build/
+make packages   # builds using your current Arch package set + C++ welcome and shortcut tests
+make iso        # updates Arch, rebuilds Calamares/native apps, then creates the ISO
+make iso-only   # uses existing build/ artifacts; rebuild them after Arch package updates
 ```
 
 `./build-iso.sh` (or `make iso-only`) compiles nothing at all: it requires the native apps and the Calamares package already in `build/`, then runs only the Archiso step, so a rebuild after an ISO-side change takes minutes instead of a full compile. `./built.sh` remains the one-command path from a clean clone.
