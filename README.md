@@ -43,6 +43,8 @@ pacman keys need no setup and no keyserver: `build.sh` refreshes `archlinux-keyr
 
 Running `./build.sh` as root works too: it installs the missing build dependencies and compiles the packages as the repository's owner (makepkg never runs as root), then runs mkarchiso.
 
+Calamares records its exact build-time kpmcore version, and `make packages` stores that official package beside Calamares in `build/repo/`. `make iso-only` rejects older artifacts without a matching runtime. After updating this build tooling, run `make packages` again before `make iso-only`. The image customization step checks Calamares and its modules with `ldd` inside the image and runs `calamares --version`; missing shared libraries stop the build before ISO compression.
+
 The Calamares recipe downloads a pinned upstream release with SHA-256 verification. Dependencies are obtained from Arch's signed official repositories. The ISO generator stages the installed Archiso releng profile in a fresh directory, preserving BIOS and UEFI support, and adds Pers packages and assets. ISO and SHA256SUMS appear in `out/`.
 
 ## Package trust and signing

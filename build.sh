@@ -89,6 +89,18 @@ if (( ! iso_only )); then
     build_unprivileged
 fi
 (( ${#packages[@]} == 1 )) || { echo 'Build exactly one Calamares package using make packages.' >&2; exit 1; }
+# Refuse legacy artifacts that do not capture Calamares' kpmcore runtime.
+kpmcore_archives=("$repo"/kpmcore-*.pkg.tar.zst)
+(( ${#kpmcore_archives[@]} == 1 )) || {
+    echo 'Missing captured kpmcore runtime. Run make packages again, then make iso-only.' >&2
+    exit 1
+}
+installer_kpmcore=$(bsdtar -xOf "${packages[0]}" .PKGINFO | sed -n 's/^depend = kpmcore=//p')
+runtime_kpmcore=$(bsdtar -xOf "${kpmcore_archives[0]}" .PKGINFO | sed -n 's/^pkgver = //p')
+if [[ -z $installer_kpmcore || $installer_kpmcore != "$runtime_kpmcore" ]]; then
+    echo 'Calamares and captured kpmcore versions differ. Run make packages again.' >&2
+    exit 1
+fi
 [[ -x $root/build/native/pers-welcome ]] || { echo 'Build the C++ welcome app using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy's using make packages." >&2; exit 1; }
@@ -143,7 +155,11 @@ install -m644 "$work/package-list" "$profile/packages.x86_64"
 [[ -s $repo/pers.db.tar.gz ]] || { echo 'Missing local repository database pers.db.tar.gz' >&2; exit 1; }
 # The local Pers repository is unsigned, so it needs no Pers key, keyring or
 # keyserver. Official Arch packages keep their own signatures and keyring.
-printf '\n[pers]\nSigLevel = Never\nServer = file://%s\n' "$repo" >> "$profile/pacman.conf"
+# Prefer the captured installer runtime over changing mirror versions.
+# Include the original configuration after our repository, preserving options.
+cp "$profile/pacman.conf" "$work/arch.pacman.conf"
+printf '[options]\n\n[pers]\nSigLevel = Never\nServer = file://%s\n\nInclude = %s\n' \
+    "$repo" "$work/arch.pacman.conf" > "$profile/pacman.conf"
 
 image="$profile/airootfs"
 mkdir -p "$image/usr/share/pixmaps" "$image/etc/calamares/branding/pers" \

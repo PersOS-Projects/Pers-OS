@@ -29,10 +29,22 @@ done
     exit 1
 }
 install -m644 "${runtime[0]}" "$staging/repo/"
-# Unsigned local repository: repo-add only writes the database, no key involved.
-repo-add "$staging/repo/pers.db.tar.gz" "$staging/repo/${runtime[0]##*/}"
+# Bundle the exact kpmcore package used to build Calamares. The ISO can
+# otherwise fetch a different SONAME after mirror/database updates.
+kpmcore_version=$(pacman -Q kpmcore)
+kpmcore_version=${kpmcore_version#kpmcore }
+sudo pacman -Sw --noconfirm --cachedir "$staging/repo" "kpmcore=$kpmcore_version"
+kpmcore_archives=("$staging/repo"/kpmcore-*.pkg.tar.zst)
+(( ${#kpmcore_archives[@]} == 1 )) || {
+    echo 'Could not obtain the build-time kpmcore archive; update Arch and rebuild.' >&2
+    exit 1
+}
+# Unsigned local repository; official packages retain their signatures.
+repo-add "$staging/repo/pers.db.tar.gz" "$staging/repo/"*.pkg.tar.zst
 
 # Publish the package and its fresh database together.
+# Drop old kpmcore archives so repo-add always selects the captured version.
+rm -f -- "$output/repo"/kpmcore-*.pkg.tar.zst{,.sig}
 package_file=${runtime[0]##*/}
 mv -f -- "$staging/repo"/* "$output/repo/"
 for package in "$output/repo"/calamares-[0-9]*.pkg.tar.zst; do

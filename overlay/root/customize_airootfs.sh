@@ -1,5 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Fail before packing an ISO if Calamares cannot load its runtime libraries.
+# Run in the target root, not on the build host, to check the actual image.
+ldconfig
+pacman -Q calamares kpmcore
+shopt -s nullglob
+installer_libraries=(/usr/lib/libcalamares*.so* /usr/lib/calamares/modules/*/*.so)
+for binary in /usr/bin/calamares "${installer_libraries[@]}"; do
+    if ! linkage=$(LC_ALL=C ldd "$binary" 2>&1) || [[ $linkage == *"not found"* ]]; then
+        printf 'Installer runtime dependency failure: %s\n%s\n' "$binary" "$linkage" >&2
+        exit 1
+    fi
+done
+QT_QPA_PLATFORM=offscreen /usr/bin/calamares --version
 # Run after the distribution packages have installed their default files.
 install -m644 /usr/share/pers/os-release /usr/lib/os-release
 ln -sfn ../usr/lib/os-release /etc/os-release
