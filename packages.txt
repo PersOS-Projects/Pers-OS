@@ -17,6 +17,7 @@ xf86-input-libinput
 ttf-dejavu
 noto-fonts
 noto-fonts-emoji
+pers-color-emoji
 mesa
 vulkan-intel
 vulkan-radeon

@@ -1,0 +1,23 @@
+pkgname=pers-color-emoji
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Color emoji for Pers OS and its emoji picker'
+arch=('any')
+url='https://github.com/PersOS-Projects/Pers-OS'
+license=('OFL-1.1' 'MIT')
+depends=('noto-fonts-emoji')
+makedepends=('python-fonttools' 'python-uharfbuzz' 'qt6-base' 'qt6-imageformats')
+source=('https://registry.npmjs.org/@lobehub/fluent-emoji-3d/-/fluent-emoji-3d-1.1.0.tgz')
+sha256sums=('c1bb7eee7de090205a232518a9ab4adb3df458bfbe8a1f78232991194c8b2e58')
+
+build() {
+    c++ -std=c++17 -O2 "$startdir/render.cpp" -o render $(pkg-config --cflags --libs Qt6Gui)
+    python "$startdir/font.py" /usr/share/fonts/noto/NotoColorEmoji.ttf \
+        "$startdir/emojis.tsv" package/assets ./render PersColorEmoji.ttf
+}
+
+package() {
+    install -Dm644 PersColorEmoji.ttf "$pkgdir/usr/share/fonts/Pers/PersColorEmoji.ttf"
+    install -Dm644 /usr/share/licenses/noto-fonts-emoji/LICENSE "$pkgdir/usr/share/licenses/$pkgname/OFL.txt"
+    install -Dm644 "$startdir/ARTWORK.txt" "$pkgdir/usr/share/licenses/$pkgname/ARTWORK.txt"
+}

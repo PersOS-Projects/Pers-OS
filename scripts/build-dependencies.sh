@@ -13,9 +13,15 @@ install -m644 "$root/packaging/calamares/PKGBUILD" "$output/calamares-src/PKGBUI
 install -Dm644 "$root"/packaging/calamares/persdesktop/* -t "$output/calamares-src/persdesktop"
 cd "$output/calamares-src"
 # Use only artifacts from this invocation, even after a local version upgrade.
-staging=$(mktemp -d "$output/.calamares-packages.XXXXXX")
+staging=$(mktemp -d "$output/.pers-packages.XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
-mkdir "$staging/packages" "$staging/repo"
+mkdir "$staging/packages" "$staging/repo" "$staging/emoji"
+install -m644 "$root"/packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} \
+    "$root/apps/welcome/emojis.tsv" -t "$staging/emoji"
+(
+    cd "$staging/emoji"
+    PKGDEST="$staging/repo" makepkg --syncdeps --noconfirm --cleanbuild --clean --force
+)
 PKGDEST="$staging/packages" makepkg --syncdeps --noconfirm --cleanbuild --clean --force
 shopt -s nullglob
 runtime=()
@@ -61,8 +67,8 @@ kpmcore_archives=("$staging/repo"/kpmcore-*.pkg.tar.zst)
 repo-add "$staging/repo/pers.db.tar.gz" "$staging/repo/"*.pkg.tar.zst
 
 # Publish the package and its fresh database together.
-# Drop old kpmcore archives so repo-add always selects the captured version.
-rm -f -- "$output/repo"/kpmcore-*.pkg.tar.zst{,.sig}
+# Drop older installer runtime and font packages before moving the new ones.
+rm -f -- "$output/repo"/{kpmcore,pers-color-emoji}-*.pkg.tar.zst{,.sig}
 package_file=${runtime[0]##*/}
 mv -f -- "$staging/repo"/* "$output/repo/"
 for package in "$output/repo"/calamares-[0-9]*.pkg.tar.zst; do
