@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Pers XFCE (Wayland)
+Exec=/usr/local/bin/pers-repair-xfce --start-wayland
+TryExec=/usr/bin/startxfce4
+Type=Application
+DesktopNames=XFCE

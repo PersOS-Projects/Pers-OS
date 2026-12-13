@@ -5,6 +5,11 @@ if (( EUID == 0 )); then
     echo 'Run this as your XFCE desktop user, without sudo.' >&2
     exit 1
 fi
+start_wayland=false
+if [[ ${1:-} == --start-wayland ]]; then
+    start_wayland=true
+    export XDG_CURRENT_DESKTOP=XFCE
+fi
 case ":${XDG_CURRENT_DESKTOP:-}:" in
     *:XFCE:*|*:Xfce:*|*:xfce:*) ;;
     *) echo 'No changes made outside XFCE.' >&2; exit 1 ;;
@@ -16,7 +21,7 @@ template=/usr/share/xfce4/labwc/labwc-environment
 defaults=/etc/xdg/fastfetch/config.jsonc
 fetch="$config/fastfetch/config.jsonc"
 umask 077
-mkdir -p "$labwc" "$config/fastfetch"
+mkdir -p "$labwc"
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
@@ -38,31 +43,58 @@ apply_config() {
     echo "Updated $target"
 }
 
-# startxfce4 --wayland uses this file in preference to /etc/environment.
-# Start with the packaged keyboard settings on a fresh install.
-if [[ ! -e $labwc/lock && ! -L $environment ]]; then
+# XFCE's packaged labwc environment takes precedence over inherited defaults.
+# VMware SVGA is also used by VirtualBox's VMSVGA controller.
+virtual_gpu=false
+if grep -qix 0x15ad /sys/class/drm/card[0-9]*/device/vendor 2>/dev/null ||
+   systemd-detect-virt --vm --quiet; then
+    virtual_gpu=true
+fi
+cursor_theme=PersCursor
+if [[ ! -s /usr/share/icons/PersCursor/cursors/default ]]; then
+    cursor_theme=Adwaita
+elif $virtual_gpu && [[ -s /usr/share/icons/Adwaita/cursors/default ]]; then
+    cursor_theme=Adwaita
+fi
+
+if $virtual_gpu; then
+    export WLR_NO_HARDWARE_CURSORS=1
+fi
+
+# The labwc lock file protects the keyboard layout. Only cursor settings
+# are updated here, and existing custom themes are kept on physical GPUs.
+if [[ ! -L $environment && ( ! -e $environment || -f $environment ) ]]; then
     source_env=$template
     if [[ -f $environment ]]; then source_env=$environment; fi
     if [[ -f $source_env ]]; then
         cp -- "$source_env" "$scratch/environment"
     else
-        printf 'XKB_DEFAULT_LAYOUT=us\nXKB_DEFAULT_MODEL=pc104\n' > "$scratch/environment"
+        : > "$scratch/environment"
     fi
-    if [[ -s /usr/share/icons/PersCursor/cursors/left_ptr && -s /usr/share/icons/PersCursor/cursors/default ]]; then
+    if ! grep -Eq '^[[:space:]]*XCURSOR_SIZE[[:space:]]*=' "$scratch/environment"; then
+        printf 'XCURSOR_SIZE=24\n' >> "$scratch/environment"
+    fi
+    if $virtual_gpu; then
+        sed -i -E '/^[[:space:]]*(WLR_NO_HARDWARE_CURSORS|XCURSOR_THEME)[[:space:]]*=/d' "$scratch/environment"
+        printf 'WLR_NO_HARDWARE_CURSORS=1\n' >> "$scratch/environment"
+    elif [[ $cursor_theme == PersCursor ]]; then
         sed -i -E 's/^XCURSOR_THEME=(Adwaita|default)$/XCURSOR_THEME=PersCursor/' "$scratch/environment"
-        grep -q '^XCURSOR_THEME=' "$scratch/environment" || printf '\nXCURSOR_THEME=PersCursor\n' >> "$scratch/environment"
-        grep -q '^XCURSOR_SIZE=' "$scratch/environment" || printf 'XCURSOR_SIZE=24\n' >> "$scratch/environment"
     fi
-    # VMware SVGA can accept a hardware cursor plane without displaying it.
-    # Limit the workaround to labwc on this virtual GPU, even under VirtualBox.
-    if grep -qix 0x15ad /sys/class/drm/card[0-9]*/device/vendor 2>/dev/null ||
-       [[ $(systemd-detect-virt --vm 2>/dev/null || true) == vmware ]]; then
-        grep -q '^WLR_NO_HARDWARE_CURSORS=' "$scratch/environment" ||
-            printf '\nWLR_NO_HARDWARE_CURSORS=1\n' >> "$scratch/environment"
+    if ! grep -Eq '^[[:space:]]*XCURSOR_THEME[[:space:]]*=' "$scratch/environment"; then
+        printf 'XCURSOR_THEME=%s\n' "$cursor_theme" >> "$scratch/environment"
     fi
     apply_config "$scratch/environment" "$environment"
 fi
 
+if $start_wayland; then
+    export XCURSOR_THEME="$cursor_theme"
+    export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
+    rm -rf -- "$scratch"
+    trap - EXIT
+    exec /usr/bin/startxfce4 --wayland
+fi
+
+mkdir -p "$config/fastfetch"
 # Fastfetch otherwise takes the file logo color from the detected base distro.
 # Only patch the stock Pers profile for the selected XFCE user.
 if [[ -f $defaults && ! -L $fetch && ! -f $config/fastfetch/config.json ]] &&

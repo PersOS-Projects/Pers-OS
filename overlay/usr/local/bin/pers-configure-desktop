@@ -17,7 +17,7 @@ case "$desktop" in
     cosmic) session=cosmic.desktop ;;
     gnome) session=gnome.desktop ;;
     hyprland) session=hyprland-uwsm.desktop ;;
-    xfce) session=xfce-wayland.desktop ;;
+    xfce) session=pers-xfce-wayland.desktop ;;
     *) echo "Unknown desktop choice: $desktop" >&2; exit 2 ;;
 esac
 case "$login" in
