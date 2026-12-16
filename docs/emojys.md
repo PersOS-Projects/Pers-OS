@@ -14,7 +14,8 @@ Recent picks are saved locally.
 
 On first launch, Emojy's downloads the pinned
 [AppleColorEmoji-Linux.ttf](https://github.com/samuelngs/apple-emoji-ttf/releases/download/macos-26-20260722-484daf4e/AppleColorEmoji-Linux.ttf)
-from GitHub (116 MB). It verifies the size and SHA-256 digest before saving
+from GitHub (116 MB). The pinned URL, byte length and SHA-256 are in
+[apple-emoji-font.h](../apps/welcome/apple-emoji-font.h). It verifies the size and SHA-256 digest before saving
 the font under `$XDG_DATA_HOME/PersOS/Emojys` (normally
 `~/.local/share/PersOS/Emojys`). The grid and preview switch automatically.
 Only the picker registers this font. Future launches use the verified local
