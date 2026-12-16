@@ -14,6 +14,7 @@ check() {
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
+                apps/welcome/apple-emoji-font.h scripts/stage-apple-emoji.sh \
                 overlay/usr/share/pers/settings-actions.py overlay/etc/pacman.d/hooks/95-performance-settings.hook \
                 apps/welcome/performance.cpp overlay/etc/fish/conf.d/pers-performance.fish overlay/usr/share/applications/pers-performance.desktop \
                 overlay/usr/share/applications/pers-terminal.desktop \
@@ -41,8 +42,11 @@ case ${1:-} in
 esac
 if [[ $EUID != 0 ]]; then
     font_env=()
+    if [[ -n ${PERS_BUNDLE_APPLE_EMOJI:-} ]]; then
+        font_env+=(--preserve-env=PERS_BUNDLE_APPLE_EMOJI)
+    fi
     if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
-        font_env=(--preserve-env=PERS_EMOJI_FONT)
+        font_env+=(--preserve-env=PERS_EMOJI_FONT)
     fi
     if (( iso_only )); then
         # ISO-only consumes existing artifacts without changing package versions.
@@ -210,16 +214,12 @@ install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
 install -m755 build/native/pers-performance "$image/usr/bin/pers-performance"
 install -Dm644 overlay/usr/share/applications/pers-performance.desktop \
     "$image/usr/share/plasma/systemsettings/externalmodules/pers-performance.desktop"
-# Optional custom font. A locally supplied Apple Color Emoji takes priority
-# over Pers Color Emoji. Noto remains available for fallback.
-if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
-    case ${PERS_EMOJI_FONT,,} in
-        *.ttf|*.ttc|*.otf) ;;
-        *) echo 'PERS_EMOJI_FONT must be a .ttf, .ttc or .otf file.' >&2; exit 1 ;;
-    esac
-    [[ -r $PERS_EMOJI_FONT ]] || { echo "Cannot read PERS_EMOJI_FONT: $PERS_EMOJI_FONT" >&2; exit 1; }
-    install -Dm644 "$PERS_EMOJI_FONT" "$image/usr/local/share/fonts/emoji/$(basename "$PERS_EMOJI_FONT")"
-fi
+# Include the exact font in local ISO builds, outside the global font directories.
+case ${PERS_BUNDLE_APPLE_EMOJI:-1} in
+    1) bash scripts/stage-apple-emoji.sh "$image" "${PERS_EMOJI_FONT:-}" ;;
+    0) echo "Public ISO: Emojy's will fetch its pinned font on first use." ;;
+    *) echo 'PERS_BUNDLE_APPLE_EMOJI must be 0 or 1.' >&2; exit 1 ;;
+esac
 bash scripts/build-cursors.sh "$image/usr/share/icons/PersCursor"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$image/etc/sudoers.d/10-pers-wheel"
 printf 'perslinux\n' > "$image/etc/hostname"

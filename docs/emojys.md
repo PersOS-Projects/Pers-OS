@@ -12,14 +12,19 @@ Recent picks are saved locally.
 
 ## Artwork
 
-On first launch, Emojy's downloads the pinned
+Local ISO builds automatically download the pinned
 [AppleColorEmoji-Linux.ttf](https://github.com/samuelngs/apple-emoji-ttf/releases/download/macos-26-20260722-484daf4e/AppleColorEmoji-Linux.ttf)
-from GitHub (116 MB). The pinned URL, byte length and SHA-256 are in
-[apple-emoji-font.h](../apps/welcome/apple-emoji-font.h). It verifies the size and SHA-256 digest before saving
+from GitHub (116 MB), verify it and place it in
+`/usr/share/pers/emojys/AppleColorEmoji-Linux.ttf`. Emojy's loads it directly
+from the ISO or installed system without a download or user font installation.
+The pinned URL, byte length and SHA-256 are in
+[apple-emoji-font.h](../apps/welcome/apple-emoji-font.h). For first-launch downloads, it verifies the size and SHA-256 digest before saving
 the font under `$XDG_DATA_HOME/PersOS/Emojys` (normally
 `~/.local/share/PersOS/Emojys`). The grid and preview switch automatically.
-Only the picker registers this font. Future launches use the verified local
-copy offline. The font is separate from the ISO and the project's MIT license.
+Only the picker registers this font. The artwork is separate from the project's MIT
+license. Public CI releases do not bundle the font by default; their first-launch
+download remains available. Repository maintainers with redistribution rights can
+enable bundling using the Actions variable `PERS_BUNDLE_APPLE_EMOJI=1`.
 
 The picker uses only this exact release. Its grid and preview remain empty
 until the file passes verification. If the download fails, use **Retry

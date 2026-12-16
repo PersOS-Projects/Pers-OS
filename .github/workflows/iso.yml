@@ -43,9 +43,12 @@ jobs:
             exit 1
           fi
       - name: Build Calamares and ISO against one Arch package snapshot
+        env:
+          # Only enable redistribution in public release builds if authorized.
+          PERS_BUNDLE_APPLE_EMOJI: ${{ vars.PERS_BUNDLE_APPLE_EMOJI || '0' }}
         run: |
           mkdir -p build out
-          docker run --rm --privileged -v "$PWD:/project" archlinux:base-devel bash -euxc '
+          docker run --rm --privileged -e PERS_BUNDLE_APPLE_EMOJI -v "$PWD:/project" archlinux:base-devel bash -euxc '
             pacman-key --init
             pacman-key --populate archlinux
             pacman -Syu --noconfirm git sudo cmake ninja qt6-base kglobalaccel archiso grub syslinux mtools dosfstools librsvg ttf-dejavu xorg-xcursorgen

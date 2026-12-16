@@ -165,9 +165,9 @@ int main(int argc, char **argv) {
     const QString appleFamily = "Apple Color Emoji";
     const auto privateDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     const auto pinnedPath = privateDir + "/AppleColorEmoji-Linux.ttf";
-    auto loadAppleFont = [&] {
-        if (privateDir.isEmpty() || !verifiedFont(pinnedPath)) return false;
-        const int id = QFontDatabase::addApplicationFont(pinnedPath);
+    auto registerFont = [&](const QString &path) {
+        if (!verifiedFont(path)) return false;
+        const int id = QFontDatabase::addApplicationFont(path);
         if (id < 0) return false;
         if (QFontDatabase::applicationFontFamilies(id).contains(appleFamily)) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
@@ -178,7 +178,13 @@ int main(int argc, char **argv) {
         QFontDatabase::removeApplicationFont(id);
         return false;
     };
-    bool pinned = loadAppleFont();
+    auto loadAppleFont = [&] {
+        return !privateDir.isEmpty() && registerFont(pinnedPath);
+    };
+    // The ISO includes this read-only app asset for all users, without installing
+    // it in Fontconfig's global font directories or writing to the home folder.
+    const QString bundledPath = "/usr/share/pers/emojys/AppleColorEmoji-Linux.ttf";
+    bool pinned = registerFont(bundledPath) || loadAppleFont();
     // Never use system or alternate emoji fonts in the picker.
     QFont emojiFont(appleFamily);
     emojiFont.setPixelSize(40);
