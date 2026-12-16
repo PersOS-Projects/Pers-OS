@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/share/applications/com.system76.CosmicSettings.desktop
+Target = usr/share/applications/org.gnome.Settings.desktop
+
+[Action]
+Description = Refreshing Performance shortcuts in Settings
+When = PostTransaction
+Exec = /usr/bin/python -I /usr/share/pers/settings-actions.py

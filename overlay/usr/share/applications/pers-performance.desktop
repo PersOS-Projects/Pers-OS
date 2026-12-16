@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=Pers Performance
-Name[fa]=کارایی پرس
+Name=Performance
+Name[fa]=کارایی
 Comment=Optimize games and development builds
 Comment[fa]=بهینه‌سازی بازی‌ها و ساخت نرم‌افزار
 Exec=pers-performance
 Icon=preferences-system-performance
 Categories=Settings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
-Keywords=Gaming;GameMode;FPS;GPU;CPU;RAM;Developer;Build;Performance;
+Keywords=Settings;Balanced;Development;Gaming;GameMode;FPS;GPU;CPU;RAM;Developer;Build;Performance;
 Terminal=false
 X-KDE-System-Settings-Parent-Category=system-administration
 X-KDE-Weight=65

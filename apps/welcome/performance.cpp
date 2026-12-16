@@ -195,7 +195,8 @@ int main(int argc, char **argv)
             canHold = bus.connect({}, path, service, "Show", reopen, SLOT(trigger()));
         }
     }
-    window.setWindowTitle("Pers Performance");
+    app.setApplicationDisplayName("Performance");
+    window.setWindowTitle(app.applicationDisplayName());
     window.setWindowIcon(QIcon::fromTheme("preferences-system-performance",
                                          QIcon::fromTheme("utilities-system-monitor")));
     window.resize(550, 520);
@@ -244,7 +245,7 @@ int main(int argc, char **argv)
     auto defaults = new QVBoxLayout(balanced);
     defaults->setContentsMargins(16, 16, 16, 16);
     defaults->addWidget(description("Use normal system settings. Balanced releases the "
-        "Pers Gaming request and stops adding build defaults to new terminals."));
+        "GameMode request and stops adding build defaults to new terminals."));
     defaults->addWidget(description("Running games and existing terminals keep their own settings."));
     defaults->addStretch();
     auto games = new QVBoxLayout(gaming);

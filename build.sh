@@ -14,6 +14,7 @@ check() {
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
+                overlay/usr/share/pers/settings-actions.py overlay/etc/pacman.d/hooks/95-performance-settings.hook \
                 apps/welcome/performance.cpp overlay/etc/fish/conf.d/pers-performance.fish overlay/usr/share/applications/pers-performance.desktop \
                 overlay/usr/share/applications/pers-terminal.desktop \
                 overlay/usr/share/pers/hyprland.conf overlay/usr/share/pers/hyprland.lua overlay/usr/share/pers/hyprland-bindings.lua overlay/usr/share/pers/alacritty.toml overlay/usr/share/pers/uwsm-env overlay/usr/share/pers/hyprpaper.conf overlay/usr/share/pers/hyprlock.conf overlay/usr/share/pers/hyprland-bindings.conf \
@@ -118,7 +119,7 @@ fi
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy's using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-calculator ]] || { echo "Build Pers Calculator using make packages." >&2; exit 1; }
-[[ -x $root/build/native/pers-performance ]] || { echo "Build Pers Performance using make packages." >&2; exit 1; }
+[[ -x $root/build/native/pers-performance ]] || { echo "Build Performance using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"

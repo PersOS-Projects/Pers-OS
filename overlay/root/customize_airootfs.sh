@@ -28,3 +28,5 @@ for theme in org.kde.breeze.desktop org.kde.breezedark.desktop; do
         kwriteconfig6 --file "$defaults" --group Wallpaper --key Image Pers
     fi
 done
+# The initial package transaction runs before the overlay's pacman hooks exist.
+/usr/bin/python -I /usr/share/pers/settings-actions.py
