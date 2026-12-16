@@ -1,4 +1,6 @@
 #include <QApplication>
+#include <QAction>
+#include <optional>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QDBusConnection>
@@ -17,6 +19,9 @@
 #include <QTabWidget>
 #include <QThread>
 #include <QTimer>
+#include <QTextStream>
+#include <QTemporaryDir>
+#include <QDBusConnectionInterface>
 #include <QVBoxLayout>
 
 namespace {
@@ -110,6 +115,25 @@ bool launch(QWidget *window, QStringList command, const QString &folder,
     return false;
 }
 
+// Fish calls this without a display. Only emit values added by buildEnvironment.
+int printBuildDefaults()
+{
+    QSettings settings("Pers", "Performance");
+    if (!settings.value("development", false).toBool())
+        return 0;
+    const int threads = qMax(1, QThread::idealThreadCount());
+    const int jobs = qBound(0, settings.value("jobs", 0).toInt(), threads);
+    const auto env = QProcessEnvironment::systemEnvironment();
+    auto result = buildEnvironment(env, jobs ? jobs : buildJobs(threads, availableMemory()),
+                                   settings.value("cache", true).toBool());
+    QTextStream out(stdout);
+    for (const auto key : {"CMAKE_BUILD_PARALLEL_LEVEL", "CARGO_BUILD_JOBS", "MAKEFLAGS",
+                           "CMAKE_C_COMPILER_LAUNCHER", "CMAKE_CXX_COMPILER_LAUNCHER"})
+        if (result.contains(key) && !env.contains(key))
+            out << key << '=' << result.value(key) << Qt::endl;
+    return 0;
+}
+
 bool testProfiles()
 {
     const QString file = "/tmp/game & test";
@@ -133,15 +157,48 @@ bool testProfiles()
 
 int main(int argc, char **argv)
 {
+    if (argc == 2 && QByteArray(argv[1]) == "--build-env") {
+        QCoreApplication core(argc, argv);
+        return printBuildDefaults();
+    }
     QApplication app(argc, argv);
     app.setDesktopFileName("pers-performance");
     const bool testing = app.arguments().contains("--self-test");
+    std::optional<QTemporaryDir> testSettings;
+    if (testing) {
+        testSettings.emplace();
+        if (!testSettings->isValid())
+            return 1;
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, testSettings->path());
+    }
     QSettings settings("Pers", "Performance");
     QWidget window;
+    // Keep a single owner of the gaming request, including while the panel is hidden.
+    auto bus = QDBusConnection::sessionBus();
+    const QString service = "org.perslinux.Performance";
+    const QString path = "/Performance";
+    bool canHold = false;
+    if (!testing && bus.isConnected()) {
+        if (!bus.registerService(service)) {
+            if (bus.interface()->isServiceRegistered(service).value()) {
+                auto show = QDBusMessage::createTargetedSignal(service, path, service, "Show");
+                bus.send(show);
+                return 0;
+            }
+        } else {
+            auto reopen = new QAction(&window);
+            QObject::connect(reopen, &QAction::triggered, [&window] {
+                window.showNormal();
+                window.raise();
+                window.activateWindow();
+            });
+            canHold = bus.connect({}, path, service, "Show", reopen, SLOT(trigger()));
+        }
+    }
     window.setWindowTitle("Pers Performance");
     window.setWindowIcon(QIcon::fromTheme("preferences-system-performance",
                                          QIcon::fromTheme("utilities-system-monitor")));
-    window.resize(550, 485);
+    window.resize(550, 520);
     window.setStyleSheet(R"CSS(
         QWidget { background: #141b1d; color: #e4eeee; }
         QLabel#resources { color: #76ddce; font-weight: bold; }
@@ -153,6 +210,7 @@ int main(int argc, char **argv)
         QPushButton#primary { background: #40c7b5; color: #082623; font-weight: bold; }
         QPushButton:hover { background: #34494a; }
         QPushButton#primary:hover { background: #77dfd0; }
+        QPushButton#primary:disabled { background: #263234; color: #a0b0b1; }
         QPushButton:focus, QSpinBox:focus { border-color: #b1fff3; }
         QCheckBox::indicator:unchecked { border: 1px solid #849f9f; border-radius: 3px; }
         QCheckBox:disabled { color: #a0b0b1; }
@@ -170,33 +228,31 @@ int main(int argc, char **argv)
     resources->setObjectName("resources");
     layout->addWidget(resources);
 
-    auto boost = new QCheckBox("Keep GameMode on while this window is open");
-    layout->addWidget(boost);
-    layout->addWidget(description("Requests system-wide performance tuning for running apps. "
-        "May increase heat and battery use. Turn off or close to release this request."));
-    QObject::connect(boost, &QCheckBox::clicked, [&](bool on) {
-        auto error = gameModeRequest(on);
-        if (!error.isEmpty()) {
-            boost->setChecked(!on);
-            QMessageBox::warning(&window, "GameMode unavailable", error);
-        }
-    });
-    QObject::connect(&app, &QApplication::aboutToQuit, [&] {
-        if (boost->isChecked())
-            gameModeRequest(false);
-    });
-
+    enum Mode { Balanced, Gaming, Development };
+    int active = settings.value("development", false).toBool() ? Development : Balanced;
+    auto status = new QLabel;
+    status->setObjectName("resources");
+    layout->addWidget(status);
     auto tabs = new QTabWidget;
     layout->addWidget(tabs, 1);
+    auto balanced = new QWidget;
     auto gaming = new QWidget;
     auto dev = new QWidget;
+    tabs->addTab(balanced, "Balanced");
     tabs->addTab(gaming, "Gaming");
     tabs->addTab(dev, "Development");
+    auto defaults = new QVBoxLayout(balanced);
+    defaults->setContentsMargins(16, 16, 16, 16);
+    defaults->addWidget(description("Use normal system settings. Balanced releases the "
+        "Pers Gaming request and stops adding build defaults to new terminals."));
+    defaults->addWidget(description("Running games and existing terminals keep their own settings."));
+    defaults->addStretch();
     auto games = new QVBoxLayout(gaming);
     games->setContentsMargins(16, 16, 16, 16);
     games->setSpacing(12);
-    games->addWidget(description("Launch a native Linux game with GameMode for the duration "
-        "of play. You can close this window after launch."));
+    games->addWidget(description("Gaming keeps GameMode on after closing Settings until "
+        "you change modes or sign out. This may increase heat and battery use."));
+    games->addWidget(description("For a single game, use the launcher below in any mode."));
     const bool dual = !testing && hasSecondGpu();
     auto gpu = new QCheckBox(dual ? "Prefer the secondary GPU for this game"
                                  : "System GPU • no secondary GPU detected");
@@ -239,7 +295,7 @@ int main(int argc, char **argv)
     auto builds = new QVBoxLayout(dev);
     builds->setContentsMargins(16, 16, 16, 16);
     builds->setSpacing(12);
-    builds->addWidget(description("Open a new project terminal with parallel builds for "
+    builds->addWidget(description("Apply parallel builds to new interactive Fish terminals for "
         "CMake, Cargo and Make. Existing environment overrides take priority."));
     const int threads = qMax(1, QThread::idealThreadCount());
     auto jobs = new QSpinBox;
@@ -260,6 +316,13 @@ int main(int argc, char **argv)
     QTimer timer;
     QObject::connect(&timer, &QTimer::timeout, refresh);
     timer.start(3000);
+    QObject::connect(&app, &QApplication::lastWindowClosed, &timer, &QTimer::stop);
+    QObject::connect(&app, &QApplication::focusWindowChanged, [&](QWindow *w) {
+        if (w && !timer.isActive()) {
+            refresh();
+            timer.start();
+        }
+    });
     auto cache = new QCheckBox("Use ccache for new CMake C/C++ builds");
     cache->setChecked(settings.value("cache", true).toBool());
     builds->addWidget(cache);
@@ -280,15 +343,75 @@ int main(int argc, char **argv)
             cmd << "--disable-server";
         else if (!desktop.contains("hyprland"))
             cmd << "--separate";
-        if (launch(&window, cmd, dir, env)) {
+        launch(&window, cmd, dir, env);
+    });
+
+    auto apply = new QPushButton;
+    apply->setObjectName("primary");
+    layout->addWidget(apply);
+    auto updateMode = [&] {
+        status->setText("Active mode   •   " + tabs->tabText(active));
+        int next = tabs->currentIndex();
+        apply->setText(next == active
+            ? (active == Development ? "Save development settings" : "Already active")
+            : "Switch to " + tabs->tabText(next));
+        apply->setEnabled(next != active || active == Development);
+    };
+    QObject::connect(tabs, &QTabWidget::currentChanged, updateMode);
+    QObject::connect(jobs, &QSpinBox::valueChanged, updateMode);
+    QObject::connect(cache, &QCheckBox::toggled, updateMode);
+    tabs->setCurrentIndex(active);
+    updateMode();
+    QObject::connect(apply, &QPushButton::clicked, [&] {
+        const int next = tabs->currentIndex();
+        if ((active == Gaming) != (next == Gaming)) {
+            if (!canHold && !testing) {
+                QMessageBox::warning(&window, "Gaming unavailable", "No desktop session bus available.");
+                return;
+            }
+            if (!testing) {
+                const auto error = gameModeRequest(next == Gaming);
+                if (!error.isEmpty()) {
+                    QMessageBox::warning(&window, "GameMode unavailable", error);
+                    return;
+                }
+            }
+        }
+        active = next;
+        app.setQuitOnLastWindowClosed(active != Gaming);
+        settings.setValue("development", active == Development);
+        if (active == Development) {
             settings.setValue("jobs", jobs->value());
             settings.setValue("cache", cache->isChecked());
         }
+        settings.sync();
+        updateMode();
+        if (active == Development)
+            apply->setText("Saved • applies to new terminals");
+        if (settings.status() != QSettings::NoError)
+            QMessageBox::warning(&window, "Settings error", "Could not save your terminal defaults.");
+    });
+    QObject::connect(&app, &QApplication::aboutToQuit, [&] {
+        if (active == Gaming && !testing)
+            gameModeRequest(false);
     });
     window.show();
     if (testing) {
-        tabs->setCurrentWidget(dev);
-        app.processEvents();
+        for (int mode : {Gaming, Development, Gaming, Balanced}) {
+            tabs->setCurrentIndex(mode);
+            apply->click();
+            app.processEvents();
+            if (mode == Gaming) {
+                window.close();
+                app.processEvents();
+                if (window.isVisible())
+                    return 1;
+                window.showNormal();
+            }
+            if (active != mode || app.quitOnLastWindowClosed() == (mode == Gaming) ||
+                settings.value("development").toBool() != (mode == Development))
+                return 1;
+        }
         return testProfiles() && !gpu->isEnabled() && steam->text() == "gamemoderun %command%" ? 0 : 1;
     }
     return app.exec();

@@ -9,3 +9,5 @@ Icon=preferences-system-performance
 Categories=Settings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
 Keywords=Gaming;GameMode;FPS;GPU;CPU;RAM;Developer;Build;Performance;
 Terminal=false
+X-KDE-System-Settings-Parent-Category=system-administration
+X-KDE-Weight=65

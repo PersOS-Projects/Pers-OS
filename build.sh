@@ -14,7 +14,7 @@ check() {
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
-                apps/welcome/performance.cpp overlay/usr/share/applications/pers-performance.desktop \
+                apps/welcome/performance.cpp overlay/etc/fish/conf.d/pers-performance.fish overlay/usr/share/applications/pers-performance.desktop \
                 overlay/usr/share/applications/pers-terminal.desktop \
                 overlay/usr/share/pers/hyprland.conf overlay/usr/share/pers/hyprland.lua overlay/usr/share/pers/hyprland-bindings.lua overlay/usr/share/pers/alacritty.toml overlay/usr/share/pers/uwsm-env overlay/usr/share/pers/hyprpaper.conf overlay/usr/share/pers/hyprlock.conf overlay/usr/share/pers/hyprland-bindings.conf \
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
@@ -207,6 +207,8 @@ install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
 install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
 install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
 install -m755 build/native/pers-performance "$image/usr/bin/pers-performance"
+install -Dm644 overlay/usr/share/applications/pers-performance.desktop \
+    "$image/usr/share/plasma/systemsettings/externalmodules/pers-performance.desktop"
 # Optional custom font. A locally supplied Apple Color Emoji takes priority
 # over Pers Color Emoji. Noto remains available for fallback.
 if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
