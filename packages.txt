@@ -33,3 +33,6 @@ git
 python
 archlinux-keyring
 chafa
+gamemode
+switcheroo-control
+ccache

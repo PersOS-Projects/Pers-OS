@@ -14,6 +14,7 @@ check() {
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
+                apps/welcome/performance.cpp overlay/usr/share/applications/pers-performance.desktop \
                 overlay/usr/share/applications/pers-terminal.desktop \
                 overlay/usr/share/pers/hyprland.conf overlay/usr/share/pers/hyprland.lua overlay/usr/share/pers/hyprland-bindings.lua overlay/usr/share/pers/alacritty.toml overlay/usr/share/pers/uwsm-env overlay/usr/share/pers/hyprpaper.conf overlay/usr/share/pers/hyprlock.conf overlay/usr/share/pers/hyprland-bindings.conf \
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
@@ -117,6 +118,7 @@ fi
 [[ -x $root/build/native/pers-keys ]] || { echo 'Build Pers FastKeys using make packages.' >&2; exit 1; }
 [[ -x $root/build/native/pers-emojys ]] || { echo "Build Emojy's using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-calculator ]] || { echo "Build Pers Calculator using make packages." >&2; exit 1; }
+[[ -x $root/build/native/pers-performance ]] || { echo "Build Pers Performance using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"
@@ -204,6 +206,7 @@ install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
 install -m755 build/native/pers-keys "$image/usr/bin/pers-keys"
 install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
 install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
+install -m755 build/native/pers-performance "$image/usr/bin/pers-performance"
 # Optional custom font. A locally supplied Apple Color Emoji takes priority
 # over Pers Color Emoji. Noto remains available for fallback.
 if [[ -n ${PERS_EMOJI_FONT:-} ]]; then
@@ -224,6 +227,7 @@ fi
 system="$image/etc/systemd/system"
 ln -sfn /usr/lib/systemd/system/sddm.service "$system/display-manager.service"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$system/multi-user.target.wants/NetworkManager.service"
+ln -sfn /usr/lib/systemd/system/switcheroo-control.service "$system/graphical.target.wants/switcheroo-control.service"
 ln -sfn /etc/systemd/system/pers-live.service "$system/graphical.target.wants/pers-live.service"
 ln -sfn /etc/systemd/system/pers-boot-check.service "$system/graphical.target.wants/pers-boot-check.service"
 ln -sfn /usr/lib/systemd/system/graphical.target "$system/default.target"
@@ -245,6 +249,7 @@ while IFS= read -r -d '' path; do
 done < <(find "$image/usr/local/bin" -type f -name 'pers-*' -print0)
 printf '\nfile_permissions["/usr/bin/pers-welcome"]="0:0:755"\nfile_permissions["/etc/sudoers.d/10-pers-wheel"]="0:0:440"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/bin/pers-performance"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\nfile_permissions["/usr/bin/pers-calculator"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"
