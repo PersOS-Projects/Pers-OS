@@ -1,7 +1,8 @@
 # Emojy's
 
 Open **Emojy's** from the applications menu or run `pers-emojys`. The same
-Qt 6 picker ships on Plasma, Hyprland, GNOME, COSMIC and XFCE.
+Qt 6 picker is available on KDE Plasma, GNOME, COSMIC and Xfce.
+The application is hidden and disabled on Hyprland.
 
 Search for a name, a keyword such as `sob`, or an emoji. Pasted emoji appear
 before longer matches. For example, searching for ❤️ selects the red heart
@@ -19,30 +20,24 @@ the font under `$XDG_DATA_HOME/PersOS/Emojys` (normally
 Only the picker registers this font. Future launches use the verified local
 copy offline. The font is separate from the ISO and the project's MIT license.
 
-During a download or when offline without a verified copy, the picker can
-use Pers Color Emoji or the available system fallback. If the download
-fails, use **Retry download** or **Load Apple Emoji…** to select a local file.
-The font family appears above the grid.
+The picker uses only this exact release. Its grid and preview remain empty
+until the file passes verification. If the download fails, use **Retry
+download** or **Import exact font…** and select the identical release file.
+Other font files are rejected, including other versions of Apple Color Emoji.
 
 The clipboard carries the original Unicode text. Apps, websites and other
-devices may display their own designs. The portable picker also loads
-`PersColorEmoji.ttf` placed beside the executable, without a system install.
+devices may display their own designs. System fonts and other desktop apps
+are unchanged.
 
 ## Build and verification
 
 Run `make packages` before `make iso-only`, or use `./built.sh` for a full
-build. The package recipe in `packaging/pers-color-emoji` uses the Arch
-Noto Color Emoji font, a checksum-pinned archive of Fluent Emoji 3D artwork
-and the Pers face renderer. This offline fallback remains available during first use.
-The picker uses the system curl executable for HTTPS downloads.
+build. The picker uses the system curl executable for HTTPS downloads.
 
-The font builder shapes the full catalog before and after replacing the color
-bitmaps. Each sequence must retain its glyph ID. Some territories share the
-same flag design. On a built system, run the same check as the ISO boot test
-with `QT_QPA_PLATFORM=offscreen pers-emojys --self-test` to verify Qt rendering
-and exact search. The test never downloads fonts. With the verified Apple font
-present, it checks that each sequence renders at a single position, including
-layered artwork for multi-person emoji.
+The offline ISO smoke test checks the catalog and disabled picker state
+without downloading. With the verified Apple font cached, the same
+`QT_QPA_PLATFORM=offscreen pers-emojys --self-test` checks all 3,781 sequences
+for Apple glyphs, including layered artwork, and exact search.
 
 ## Sources and licenses
 

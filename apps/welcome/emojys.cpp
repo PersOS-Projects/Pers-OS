@@ -43,6 +43,10 @@ bool verifiedFont(const QString &path)
 struct Emoji { QString group, glyph, name; };
 
 int main(int argc, char **argv) {
+    const bool testing = argc == 2 && QByteArray(argv[1]) == "--self-test";
+    const auto desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower().split(':');
+    if (!testing && desktop.contains("hyprland"))
+        return 0;
     QApplication app(argc, argv);
     app.setOrganizationName("PersOS");
     app.setApplicationName("Emojys");
@@ -128,7 +132,7 @@ int main(int argc, char **argv) {
     count->setObjectName("count");
     count->setAlignment(Qt::AlignCenter);
     header->addWidget(count, 0, Qt::AlignTop);
-    auto *chooseFont = new QPushButton("Load Apple Emoji…");
+    auto *chooseFont = new QPushButton("Import exact font…");
     header->addWidget(chooseFont, 0, Qt::AlignTop);
     layout->addLayout(header);
 
@@ -161,59 +165,40 @@ int main(int argc, char **argv) {
     grid->setUniformItemSizes(true);
     grid->setAccessibleName("Emoji grid");
 
-    // The portable build can load the same font without installing it globally.
-    const auto localFont = app.applicationDirPath() + "/PersColorEmoji.ttf";
-    if (QFile::exists(localFont) && QFontDatabase::addApplicationFont(localFont) < 0)
-        qWarning("Could not load the bundled Pers Color Emoji font");
     const QString appleFamily = "Apple Color Emoji";
-    auto loadAppleFont = [&](const QString &path) {
-        const int id = QFontDatabase::addApplicationFont(path);
+    const auto privateDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    const auto pinnedPath = privateDir + "/AppleColorEmoji-Linux.ttf";
+    auto loadAppleFont = [&] {
+        if (privateDir.isEmpty() || !verifiedFont(pinnedPath)) return false;
+        const int id = QFontDatabase::addApplicationFont(pinnedPath);
         if (id < 0) return false;
-        if (QFontDatabase::applicationFontFamilies(id).contains(appleFamily, Qt::CaseInsensitive))
+        if (QFontDatabase::applicationFontFamilies(id).contains(appleFamily)) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+            QFontDatabase::setApplicationEmojiFontFamilies({appleFamily});
+#endif
             return true;
+        }
         QFontDatabase::removeApplicationFont(id);
         return false;
     };
-    const bool testing = app.arguments().contains("--self-test");
-    const auto privateDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    const auto pinnedPath = privateDir + "/AppleColorEmoji-Linux.ttf";
-    const bool pinned = verifiedFont(pinnedPath) && loadAppleFont(pinnedPath);
-    const QString savedAppleFont = settings.value("appleFont").toString();
-    bool manual = false;
-    QStringList emojiFamilies;
-    auto selectEmojiFont = [&] {
-        emojiFamilies.clear();
-        const QStringList installedFonts = QFontDatabase::families();
-        for (const QString &candidate : {appleFamily, QStringLiteral("Pers Color Emoji"),
-                                         QStringLiteral("Noto Color Emoji"), QStringLiteral("Noto Emoji")}) {
-            if (installedFonts.contains(candidate, Qt::CaseInsensitive))
-                emojiFamilies.append(candidate);
-        }
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
-        QFontDatabase::setApplicationEmojiFontFamilies(emojiFamilies);
-#endif
-        QFont font = QApplication::font();
-        if (!emojiFamilies.isEmpty()) {
-            font.setFamilies(emojiFamilies);
-            if (emojiFamilies.first() == "Pers Color Emoji")
-                font.setStyleStrategy(QFont::NoFontMerging);
-        }
-        font.setPixelSize(40);
-        subtitle->setText(emojiFamilies.isEmpty() ? QString("Using the system font")
-                                                  : "Artwork: " + emojiFamilies.first());
-        return font;
-    };
-    const QFont emojiFont = selectEmojiFont();
-    grid->setFont(emojiFont);
+    bool pinned = loadAppleFont();
+    // Never use system or alternate emoji fonts in the picker.
+    QFont emojiFont(appleFamily);
+    emojiFont.setPixelSize(40);
+    emojiFont.setStyleStrategy(QFont::NoFontMerging);
+    if (pinned) {
+        grid->setFont(emojiFont);
+        subtitle->setText("Artwork: Apple Color Emoji");
+    }
     layout->addWidget(grid, 1);
 
     auto *preview = new QFrame;
     preview->setObjectName("preview");
     auto *previewLayout = new QHBoxLayout(preview);
     previewLayout->setContentsMargins(14, 10, 14, 10);
-    auto *previewGlyph = new QLabel("✨");
+    auto *previewGlyph = new QLabel;
     previewGlyph->setObjectName("previewGlyph");
-    previewGlyph->setFont(emojiFont);
+    if (pinned) previewGlyph->setFont(emojiFont);
     previewGlyph->setFixedWidth(58);
     previewGlyph->setAlignment(Qt::AlignCenter);
     previewLayout->addWidget(previewGlyph);
@@ -233,6 +218,18 @@ int main(int argc, char **argv) {
 
     auto refresh = [&] {
         grid->clear();
+        if (!pinned) {
+            count->setText("Font required");
+            previewGlyph->clear();
+            previewName->setText("Apple Color Emoji required");
+            status->setText("Download or import the specified font to continue.");
+            copy->setEnabled(false);
+            search->setEnabled(false);
+            category->setEnabled(false);
+            return;
+        }
+        search->setEnabled(true);
+        category->setEnabled(true);
         const QString query = search->text().trimmed();
         const QString group = category->currentText();
         for (const auto &e : emojis) {
@@ -259,7 +256,7 @@ int main(int argc, char **argv) {
         copy->setEnabled(grid->count() > 0);
         if (grid->count()) grid->setCurrentRow(0);
         else {
-            previewGlyph->setText("🔎");
+            previewGlyph->clear();
             previewName->setText("No emoji found");
             status->setText("Try another search or category.");
         }
@@ -292,9 +289,12 @@ int main(int argc, char **argv) {
         [&](const QString &) { refresh(); });
     QObject::connect(copy, &QPushButton::clicked, &window, copySelected);
     auto applyFont = [&] {
-        const QFont font = selectEmojiFont();
-        grid->setFont(font);
-        previewGlyph->setFont(font);
+        pinned = true;
+        grid->setFont(emojiFont);
+        previewGlyph->setFont(emojiFont);
+        subtitle->setText("Artwork: Apple Color Emoji");
+        chooseFont->hide();
+        refresh();
         grid->doItemsLayout();
         grid->viewport()->update();
     };
@@ -311,12 +311,7 @@ int main(int argc, char **argv) {
             output.cancelWriting();
             output.commit(); // discard the cancelled temporary file
         }
-        if (!manual && !savedAppleFont.isEmpty() && loadAppleFont(savedAppleFont)) {
-            manual = true;
-            applyFont();
-        }
-        subtitle->setText("Download failed · using " +
-                          emojiFamilies.value(0, "system emoji"));
+        subtitle->setText("Download failed · retry or import the exact font");
         retry->show();
         chooseFont->show();
     };
@@ -338,7 +333,7 @@ int main(int argc, char **argv) {
     QObject::connect(&transfer, &QProcess::finished, &window, [&](int code, QProcess::ExitStatus exit) {
         receive();
         if (exit != QProcess::NormalExit || code != 0 || output.pos() != fontBytes ||
-            digest.result().toHex() != fontDigest || !output.commit() || !loadAppleFont(pinnedPath)) {
+            digest.result().toHex() != fontDigest || !output.commit() || !loadAppleFont()) {
             failed();
             return;
         }
@@ -368,16 +363,28 @@ int main(int argc, char **argv) {
     });
     QObject::connect(retry, &QPushButton::clicked, &window, download);
     QObject::connect(chooseFont, &QPushButton::clicked, &window, [&] {
-        const auto path = QFileDialog::getOpenFileName(&window, "Open Apple Color Emoji", {},
-                                                       "Font files (*.ttc *.ttf *.otf)");
+        const auto path = QFileDialog::getOpenFileName(&window, "Import AppleColorEmoji-Linux.ttf", {},
+                                                       "TrueType fonts (*.ttf)");
         if (path.isEmpty()) return;
-        if (!loadAppleFont(path)) {
-            QMessageBox::warning(&window, "Apple Color Emoji",
-                                 "This file did not load as Apple Color Emoji.");
+        if (!verifiedFont(path)) {
+            QMessageBox::warning(&window, "Incorrect font",
+                                 "Only the specified AppleColorEmoji-Linux.ttf release is accepted.");
             return;
         }
-        manual = true;
-        settings.setValue("appleFont", path);
+        // Copy atomically so the picker stays usable if the original file moves.
+        QFile source(path);
+        QSaveFile target(pinnedPath);
+        bool ok = !privateDir.isEmpty() && QDir().mkpath(privateDir) &&
+                  source.open(QIODevice::ReadOnly) && target.open(QIODevice::WriteOnly);
+        while (ok && !source.atEnd()) {
+            const auto bytes = source.read(1024 * 1024);
+            ok = !bytes.isEmpty() && target.write(bytes) == bytes.size();
+        }
+        if (!ok || !target.commit() || !loadAppleFont()) {
+            QMessageBox::warning(&window, "Font unavailable", "Could not save the verified font.");
+            return;
+        }
+        retry->hide();
         applyFont();
     });
     chooseFont->setVisible(!pinned);
@@ -395,12 +402,16 @@ int main(int argc, char **argv) {
 
     refresh();
     if (testing) {
-        const auto expected = pinned ? appleFamily : QStringLiteral("Pers Color Emoji");
-        if (grid->count() != 3781 || !emojiFamilies.contains(expected)) return 1;
-        if (pinned && grid->grab().isNull()) return 1;
+        if (emojis.size() != 3781) return 1;
+        if (!pinned) {
+            // The offline ISO smoke test must never download or use a substitute.
+            if (grid->count() != 0 || !previewGlyph->text().isEmpty() ||
+                copy->isEnabled() || search->isEnabled()) return 1;
+            qInfo("Catalog and missing-font state checked; Apple rendering requires the verified font.");
+            return 0;
+        }
+        if (grid->count() != 3781 || grid->grab().isNull()) return 1;
         QFont testFont = grid->font();
-        testFont.setFamilies({expected});
-        if (!pinned) testFont.setStyleStrategy(QFont::NoFontMerging);
         for (const auto &e : emojis) {
             QTextLayout text(e.glyph, testFont);
             text.beginLayout();
@@ -410,8 +421,8 @@ int main(int argc, char **argv) {
             // Apple layers some multi-person sequences at a single position.
             const auto ids = runs.isEmpty() ? QList<quint32>{} : runs.first().glyphIndexes();
             const auto positions = runs.isEmpty() ? QList<QPointF>{} : runs.first().positions();
-            if (runs.size() != 1 || runs.first().rawFont().familyName() != expected ||
-                ids.isEmpty() || ids.contains(0u) || (!pinned && ids.size() != 1) ||
+            if (runs.size() != 1 || runs.first().rawFont().familyName() != appleFamily ||
+                ids.isEmpty() || ids.contains(0u) ||
                 positions.size() != ids.size() || positions.count(positions.first()) != ids.size()) {
                 qCritical("Failed to render %s", qPrintable(e.name));
                 return 1;

@@ -12,3 +12,4 @@ Terminal=false
 Categories=Utility;
 Keywords=emoji;emoticon;smiley;sob;copy;picker;
 StartupNotify=true
+OnlyShowIn=KDE;GNOME;COSMIC;XFCE;
