@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Persian & Emoji Fonts
+Name[fa]=قلم‌های فارسی و ایموجی
+Comment=Choose Persian text and emoji fonts
+Exec=pers-fonts
+Icon=preferences-desktop-font
+Terminal=false
+Categories=Settings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+Keywords=Fonts;Persian;Emoji;Typography;Text;
+X-KDE-System-Settings-Parent-Category=appearance
+X-KDE-Weight=65
+OnlyShowIn=KDE;GNOME;COSMIC;XFCE;
