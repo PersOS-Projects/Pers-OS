@@ -1,0 +1,30 @@
+# Store
+
+Open **Store** from the applications menu. It is included in the live ISO and
+the installed system.
+
+- **Discover** presents six software collections and suggestions from the
+  configured repositories.
+- **Search** finds package names and descriptions. Results show the repository,
+  version, installed version and any known update.
+- **Installed** includes packages installed locally, even those no longer in
+  the configured repositories. Search this page to find a package to remove.
+- **Updates** shows pending upgrades and provides a full system update.
+- **Details** shows pacman's metadata, including licenses, dependencies and
+  available download sizes. Download only saves the package in the system cache.
+
+The refresh button uses Arch's `checkupdates` from pacman-contrib with a
+separate per-user catalog database, leaving the system sync database alone
+during browsing. Store reads packages from the repositories and mirrors in
+the system's pacman configuration. It does not use AUR, third-party installers,
+or alter mirror configuration.
+
+Installation uses a synchronized pacman system upgrade with the selected
+package. Removal keeps pacman's dependency checks. Download only uses the
+current system database, so stale entries may require a system update first.
+Transactions need administrator approval and preserve package signature checks
+and interactive confirmations. The dialog shows the actual pacman output and
+accepts Yes, No or numbered responses as requested by pacman.
+
+Settings and cached catalog data are per user. Changes in a live session are
+temporary unless the live environment has persistent storage.

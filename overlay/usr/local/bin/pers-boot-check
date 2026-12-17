@@ -50,6 +50,10 @@ test -x /usr/bin/konsole
 test -r /home/perslinux/Desktop/firefox.desktop
 test -r /home/perslinux/Desktop/org.kde.konsole.desktop
 test -x /usr/bin/pers-keys
+test -x /usr/bin/pers-store
+test -x /usr/local/bin/pers-store-transaction
+pacman -Q pacman-contrib fakeroot
+runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen /usr/bin/pers-store --self-test
 test -s /usr/share/fonts/Pers/PersColorEmoji.ttf
 runuser -u perslinux -- env QT_QPA_PLATFORM=offscreen /usr/bin/pers-emojys --self-test
 test -x /usr/bin/hyprpaper

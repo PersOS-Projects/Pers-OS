@@ -1,0 +1,33 @@
+#!/usr/bin/bash
+# Narrow privileged entry point used through pkexec. Never accept pacman options.
+set -euo pipefail
+export PATH=/usr/bin LANG=C LC_ALL=C
+unset LANGUAGE
+[[ $EUID -eq 0 ]] || { echo 'Administrator authentication is required.' >&2; exit 1; }
+[[ $# -ge 1 ]] || exit 2
+operation=$1
+shift
+package_name='^[a-zA-Z0-9][a-zA-Z0-9@._+-]*$'
+repo_target='^[a-zA-Z0-9][a-zA-Z0-9._-]*/[a-zA-Z0-9][a-zA-Z0-9@._+-]*$'
+case "$operation" in
+    install)
+        [[ $# == 1 && $1 =~ $repo_target ]] || exit 2
+        # Always complete a full system upgrade with a refreshed database.
+        exec /usr/bin/pacman -Syu --needed --color never --noprogressbar -- "$1"
+        ;;
+    download)
+        [[ $# == 1 && $1 =~ $repo_target ]] || exit 2
+        # Cache only, using the active system database without a partial sync.
+        exec /usr/bin/pacman -Sw --color never --noprogressbar -- "$1"
+        ;;
+    remove)
+        [[ $# == 1 && $1 =~ $package_name ]] || exit 2
+        # Preserve normal dependency checking and configuration backups.
+        exec /usr/bin/pacman -R --color never --noprogressbar -- "$1"
+        ;;
+    update)
+        [[ $# == 0 ]] || exit 2
+        exec /usr/bin/pacman -Syu --color never --noprogressbar
+        ;;
+    *) exit 2 ;;
+esac

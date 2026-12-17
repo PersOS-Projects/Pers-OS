@@ -36,3 +36,5 @@ chafa
 gamemode
 switcheroo-control
 ccache
+pacman-contrib
+fakeroot

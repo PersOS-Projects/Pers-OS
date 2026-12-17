@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PolicyKit Authentication Agent
+Exec=/usr/lib/polkit-kde-authentication-agent-1
+TryExec=/usr/lib/polkit-kde-authentication-agent-1
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false

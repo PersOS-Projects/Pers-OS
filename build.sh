@@ -14,6 +14,7 @@ check() {
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
+                apps/welcome/store.cpp apps/welcome/store-catalog.h overlay/usr/share/applications/pers-store.desktop overlay/usr/local/bin/pers-store-transaction overlay/usr/share/polkit-1/actions/ir.perslinux.store.policy \
                 apps/welcome/fonts.cpp overlay/usr/share/applications/pers-fonts.desktop overlay/etc/fonts/conf.d/99-pers-font-preferences.conf overlay/etc/fonts/conf.d/69-pers-vazirmatn.conf \
                 apps/welcome/apple-emoji-font.h scripts/stage-apple-emoji.sh \
                 overlay/usr/share/pers/settings-actions.py overlay/etc/pacman.d/hooks/95-performance-settings.hook \
@@ -126,6 +127,7 @@ fi
 [[ -x $root/build/native/pers-calculator ]] || { echo "Build Pers Calculator using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-performance ]] || { echo "Build Performance using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-fonts ]] || { echo "Build Fonts using make packages." >&2; exit 1; }
+[[ -x $root/build/native/pers-store ]] || { echo "Build Store using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
 profile="$work/profile"
@@ -215,6 +217,7 @@ install -m755 build/native/pers-emojys "$image/usr/bin/pers-emojys"
 install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
 install -m755 build/native/pers-performance "$image/usr/bin/pers-performance"
 install -m755 build/native/pers-fonts "$image/usr/bin/pers-fonts"
+install -m755 build/native/pers-store "$image/usr/bin/pers-store"
 install -Dm644 overlay/usr/share/applications/pers-fonts.desktop \
     "$image/usr/share/plasma/systemsettings/externalmodules/pers-fonts.desktop"
 install -Dm644 overlay/usr/share/applications/pers-performance.desktop \
@@ -259,6 +262,7 @@ printf '\nfile_permissions["/usr/bin/pers-welcome"]="0:0:755"\nfile_permissions[
 printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-performance"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-fonts"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/bin/pers-store"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\nfile_permissions["/usr/bin/pers-calculator"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"
