@@ -214,9 +214,9 @@ public:
         connect(&process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus result) {
             finish(result == QProcess::NormalExit ? code : -1);
         });
-        QStringList args{"--disable-internal-agent", "/usr/local/bin/pers-store-transaction", operation};
-        if (!target.isEmpty()) args << target;
-        process.start("/usr/bin/pkexec", args);
+        arguments = {"--disable-internal-agent", "/usr/local/bin/pers-store-transaction", operation};
+        if (!target.isEmpty()) arguments << target;
+        process.start("/usr/bin/pkexec", arguments);
     }
 
     void reject() override
@@ -239,6 +239,8 @@ private:
     QLineEdit *answer;
     QPushButton *yes, *no, *send, *close;
     QString tail;
+    QStringList arguments;
+    bool fallbackStarted = false;
     bool finished = false, waiting = false;
 
     void enableAnswer(bool enable)
@@ -288,6 +290,25 @@ private:
     {
         if (finished) return;
         receive();
+        // Native agents handle authorization on Plasma, GNOME and COSMIC.
+        // On minimal sessions, pkexec may explicitly report that no agent
+        // exists. Start the installed unprivileged graphical agent once,
+        // and retry only this pre-execution authentication failure.
+        if (code == 127 && !fallbackStarted &&
+            log->toPlainText().trimmed() ==
+                "Error executing command as another user: No authentication agent found.") {
+            fallbackStarted = true;
+            if (QProcess::startDetached("/usr/lib/polkit-kde-authentication-agent-1", {})) {
+                state->setText("Starting the graphical authentication agent…");
+                tail.clear();
+                enableAnswer(false);
+                QTimer::singleShot(1800, this, [this] {
+                    state->setText("Waiting for administrator authorization…");
+                    process.start("/usr/bin/pkexec", arguments);
+                });
+                return;
+            }
+        }
         finished = true;
         enableAnswer(false);
         progress->setRange(0, 100);

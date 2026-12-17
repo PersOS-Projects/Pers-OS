@@ -1,7 +1,10 @@
 # Store
 
 Open **Store** from the applications menu. It is included in the live ISO and
-the installed system.
+the installed system. Store is available on KDE Plasma, COSMIC, GNOME,
+Xfce, Hyprland and other desktop environments on X11 or Wayland. Its
+launcher and package-management dependencies are shared across desktop
+selections. Qt uses the session's display backend.
 
 - **Discover** presents six software collections and suggestions from the
   configured repositories.
@@ -24,7 +27,10 @@ package. Removal keeps pacman's dependency checks. Download only uses the
 current system database, so stale entries may require a system update first.
 Transactions need administrator approval and preserve package signature checks
 and interactive confirmations. The dialog shows the actual pacman output and
-accepts Yes, No or numbered responses as requested by pacman.
+accepts Yes, No or numbered responses as requested by pacman. If a
+session has no PolicyKit authentication agent, Store starts the installed
+graphical agent as the current user and retries authentication once.
+Authorization is still required.
 
 Settings and cached catalog data are per user. Changes in a live session are
 temporary unless the live environment has persistent storage.

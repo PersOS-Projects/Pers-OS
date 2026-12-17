@@ -54,3 +54,5 @@ install(TARGETS pers-store RUNTIME DESTINATION bin)
 add_test(NAME store_catalog COMMAND pers-store --self-test)
 set_tests_properties(store_catalog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 add_test(NAME store_transaction_arguments COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/test-store-transaction.sh")
+add_test(NAME store_desktop_support
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/test-store-desktops.sh" "$<TARGET_FILE:pers-store>")
