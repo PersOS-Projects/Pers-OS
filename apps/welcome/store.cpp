@@ -362,7 +362,6 @@ public:
         using StoreArt::Symbol;
         using StoreArt::glyph;
         const qreal dpr = devicePixelRatioF();
-        setWindowIcon(QIcon(glyph(Symbol::Bag, "#2471ed", 64, dpr)));
         setMinimumSize(400, 460);
         resize(860, 800);
 
@@ -974,6 +973,11 @@ int main(int argc, char **argv)
     app.setDesktopFileName("pers-store");
     if (QIcon::themeName().isEmpty()) QIcon::setThemeName("breeze");
     QIcon::setFallbackThemeName("breeze");
+    // Match the desktop entry on Wayland and provide the same icon on X11.
+    QIcon fallback;
+    for (int size : {16, 24, 32, 48, 64, 128, 256})
+        fallback.addPixmap(StoreArt::glyph(StoreArt::Symbol::Bag, "#2471ed", size, 1));
+    app.setWindowIcon(QIcon::fromTheme("pers-store", fallback));
     if (QCoreApplication::arguments().contains("--self-test")) {
         StoreWindow window(true);
         window.show();
