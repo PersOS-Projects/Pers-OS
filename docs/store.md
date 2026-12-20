@@ -6,8 +6,12 @@ Xfce, Hyprland and other desktop environments on X11 or Wayland. Its
 launcher and package-management dependencies are shared across desktop
 selections. Qt uses the session's display backend.
 
-- **Discover** presents six software collections and suggestions from the
-  configured repositories.
+- **Discover** shows three suggested apps from your configured repositories.
+  **See all** expands the list. Choose any of the six illustrated categories
+  under **Browse** to filter the catalog.
+- Click an app name or icon for details. **Get** starts an installation review
+  and still requires confirmation and administrator approval. **Ctrl+F**
+  focuses the search field on any tab.
 - **Search** finds package names and descriptions. Results show the repository,
   version, installed version and any known update.
 - **Installed** includes packages installed locally, even those no longer in

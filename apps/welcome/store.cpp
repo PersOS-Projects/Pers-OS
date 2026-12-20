@@ -2,13 +2,14 @@
 
 #include <QApplication>
 #include <QCloseEvent>
-#include <QComboBox>
+#include "store-art.h"
+#include <QToolButton>
+#include <QShortcut>
 #include <QDateTime>
 #include <QDialog>
 #include <QDir>
 #include <QFileInfo>
 #include <QFrame>
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -23,6 +24,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTextCursor>
 #include <QTimer>
@@ -95,27 +97,29 @@ void readCommand(QObject *owner, const QString &program, const QStringList &args
 }
 
 struct Collection {
-    const char *title, *subtitle, *icon, *color;
+    const char *title, *subtitle;
+    StoreArt::Art art;
+    const char *start, *end;
     QStringList names, keywords;
 };
 
 const QList<Collection> collections = {
-    {"Productivity", "Work, notes and office", "applications-office", "#2B725E",
+    {"Productivity", "Work, notes and office", StoreArt::Art::Papers, "#1263d0", "#63c6ff",
         {"libreoffice-fresh", "libreoffice-still", "kate", "okular", "thunderbird", "onlyoffice-desktopeditors", "calibre"},
         {"office suite", "word processor", "note taking", "pdf viewer", "spreadsheet"}},
-    {"Development", "Editors and tools", "applications-development", "#445B93",
+    {"Development", "Editors and tools", StoreArt::Art::Terminal, "#5241c7", "#ac85ff",
         {"code", "qtcreator", "git", "rust", "python", "cmake", "neovim", "gcc", "nodejs"},
         {"development environment", "code editor", "compiler", "debugger", "programming language"}},
-    {"Creativity", "Art, photos and design", "applications-graphics", "#A06647",
+    {"Creativity", "Art, photos and design", StoreArt::Art::Swatches, "#c32e68", "#ff9593",
         {"gimp", "krita", "inkscape", "blender", "darktable", "shotcut"},
         {"image editor", "vector graphics", "digital painting", "3d modeling", "photography"}},
-    {"Media", "Music and video", "applications-multimedia", "#805F91",
+    {"Media", "Music and video", StoreArt::Art::Music, "#b7284e", "#ff795f",
         {"vlc", "mpv", "obs-studio", "audacity", "kdenlive", "rhythmbox", "elisa"},
         {"media player", "audio editor", "video editor", "screen recording", "music player"}},
-    {"Games", "Play and explore", "applications-games", "#477C86",
+    {"Games", "Play and explore", StoreArt::Art::Gamepad, "#a84b11", "#ffb84d",
         {"supertuxkart", "supertux", "0ad", "minetest", "luanti", "frozen-bubble", "wesnoth"},
         {"puzzle game", "racing game", "platform game", "strategy game"}},
-    {"System", "Utilities and essentials", "applications-system", "#68756B",
+    {"System", "Utilities and essentials", StoreArt::Art::Mixer, "#007266", "#34cdbd",
         {"gparted", "file-roller", "ark", "htop", "btop", "fastfetch", "baobab", "dolphin", "thunar"},
         {"system monitor", "file manager", "disk usage", "archive manager", "partition editor"}}
 };
@@ -144,19 +148,46 @@ QString displayName(const Package &pkg)
     return friendly.value(pkg.name, pkg.name);
 }
 
+// A long package identifier or description must never widen the scroll area.
+class ElidedLabel final : public QLabel {
+public:
+    ElidedLabel(const QString &value, const char *role) : QLabel(value)
+    {
+        setTextFormat(Qt::PlainText);
+        setObjectName(role);
+        setToolTip(value);
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    }
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setPen(palette().color(QPalette::WindowText));
+        p.drawText(contentsRect(), Qt::AlignVCenter | Qt::AlignLeft,
+                   fontMetrics().elidedText(text(), Qt::ElideRight, contentsRect().width()));
+    }
+};
+
 QLabel *packageIcon(const Package &pkg)
 {
     static const QHash<QString, QString> aliases = {
         {"libreoffice-fresh", "libreoffice-startcenter"}, {"obs-studio", "com.obsproject.Studio"},
-        {"vlc", "vlc"}, {"code", "visual-studio-code"}, {"gparted", "gparted"}
+        {"code", "visual-studio-code"}
     };
     const auto icon = QIcon::fromTheme(aliases.value(pkg.name, pkg.name));
     auto *tile = label(displayName(pkg).left(2).toUpper(), "packageIcon");
-    tile->setFixedSize(52, 52);
+    tile->setFixedSize(54, 54);
     tile->setAlignment(Qt::AlignCenter);
-    if (!icon.isNull()) {
-        tile->setText({});
-        tile->setPixmap(icon.pixmap(36, 36));
+    const auto pixmap = icon.pixmap(QSize(46, 46), tile->devicePixelRatioF());
+    if (!pixmap.isNull()) {
+        tile->setPixmap(pixmap);
+    } else if (auto art = StoreArt::appIcon(pkg.name, tile->devicePixelRatioF()); !art.isNull()) {
+        tile->setPixmap(art);
+    } else {
+        // Stable colors for packages with no installed application icon.
+        const int hue = int(qHash(pkg.name, 0) % 360);
+        tile->setStyleSheet(QString("QLabel { color:white; background:qlineargradient("
+            "x1:0,y1:0,x2:0.6,y2:1,stop:0 %1,stop:1 %2); }")
+            .arg(QColor::fromHsv(hue, 157, 241).name(), QColor::fromHsv((hue + 24) % 360, 212, 178).name()));
     }
     return tile;
 }
@@ -328,62 +359,100 @@ public:
     explicit StoreWindow(bool sampleMode = false) : sample(sampleMode)
     {
         setWindowTitle("Store");
-        setWindowIcon(QIcon::fromTheme("system-software-install"));
-        setMinimumSize(680, 540);
-        resize(920, 740);
+        using StoreArt::Symbol;
+        using StoreArt::glyph;
+        const qreal dpr = devicePixelRatioF();
+        setWindowIcon(QIcon(glyph(Symbol::Bag, "#2471ed", 64, dpr)));
+        setMinimumSize(400, 460);
+        resize(860, 800);
 
         const bool dark = palette().color(QPalette::Window).lightness() < 115;
-        const QString base = dark ? "#141C19" : "#F4F7F5";
-        const QString panel = dark ? "#1D2A25" : "#FFFFFF";
-        const QString ink = dark ? "#E9F3EC" : "#182923";
-        const QString muted = dark ? "#A3B8AC" : "#62776C";
-        const QString border = dark ? "#34483D" : "#DEE8E1";
-        const QString accent = dark ? "#77D6A3" : "#156C49";
-        const QString mild = dark ? "#263F34" : "#E0F1E7";
-        const QString onAccent = dark ? "#10291C" : "#FFFFFF";
+        const QString base = dark ? "#101013" : "#FFFFFF";
+        const QString panel = dark ? "#202024" : "#F2F3F7";
+        const QString ink = dark ? "#F7F7FA" : "#15161A";
+        const QString muted = dark ? "#AEAFB9" : "#666977";
+        const QString border = dark ? "#343439" : "#E5E6EB";
+        const QString accent = dark ? "#64B1FF" : "#0865D5";
+        const QString mild = dark ? "#162B43" : "#EAF3FF";
+        const QString onAccent = dark ? "#07142B" : "#FFFFFF";
+        setObjectName("store");
         setStyleSheet(QString(R"CSS(
-            QWidget#store, QWidget#storeBody { background: %1; color: %3; }
-            QWidget { color: %3; font-size: 13px; }
-            QFrame#card, QFrame#navigation { background: %2; border: 1px solid %5; border-radius: 12px; }
+            QWidget#store, QWidget#storeBody, QDialog { background: %1; }
+            QWidget { color: %3; font-size: 14px; }
             QLabel { background: transparent; }
-            QLabel#title { font-size: 30px; font-weight: 750; }
-            QLabel#section { font-size: 20px; font-weight: 700; }
-            QLabel#rowTitle { font-size: 15px; font-weight: 650; }
-            QLabel#muted { color: %4; font-size: 12px; }
-            QLabel#packageIcon { background: %7; color: %6; border-radius: 12px; font-size: 19px; font-weight: 700; }
-            QLineEdit, QComboBox, QPlainTextEdit { background: %2; border: 1px solid %5; border-radius: 9px; padding: 9px; }
-            QLineEdit:focus, QComboBox:focus { border: 1px solid %6; }
-            QPushButton { background: %2; border: 1px solid %5; border-radius: 8px; padding: 8px 13px; font-weight: 550; }
+            QLabel#title { font-size: 34px; font-weight: 800; }
+            QLabel#section { font-size: 22px; font-weight: 700; }
+            QLabel#rowTitle { font-size: 16px; font-weight: 650; }
+            QLabel#muted { color: %4; font-size: 13px; }
+            QLabel#meta { color: %4; font-size: 12px; }
+            QLabel#packageIcon { background: %2; border-radius: 14px; font-size: 20px; font-weight: 700; }
+            QLineEdit, QPlainTextEdit { background: %2; border: 1px solid transparent; border-radius: 12px; padding: 9px; }
+            QLineEdit#search { font-size: 16px; padding: 9px 10px; }
+            QLineEdit:focus, QPlainTextEdit:focus { border-color: %6; }
+            QPushButton, QToolButton#nav { background: %2; color: %6; border: 1px solid transparent;
+                border-radius: 16px; padding: 7px 15px; font-weight: 650; }
             QPushButton:hover { background: %7; }
-            QPushButton:focus { border: 1px solid %6; }
-            QPushButton#primary { background: %6; color: %8; border: 1px solid %6; }
-            QPushButton#primary:hover { background: %6; border: 2px solid %5; padding: 7px 12px; }
-            QPushButton#nav { background: transparent; border: 0; padding: 11px 12px; }
-            QPushButton#nav:checked { background: %7; color: %6; }
-            QPushButton:disabled { background: %1; color: %4; border-color: %5; }
+            QPushButton#primary { background: %6; color: %8; }
+            QPushButton#remove { color: %9; }
+            QPushButton#refresh { padding: 0; border-radius: 18px; }
+            QPushButton#link { background: transparent; padding: 3px 6px; font-weight: 550; border-radius: 8px; }
+            QPushButton#link:hover { background: %7; }
+            QPushButton#entry { background: transparent; border-radius: 12px; padding: 0; }
+            QPushButton#entry:hover { background: %2; }
+            QPushButton#entry:pressed, QPushButton:pressed { background: %7; }
+            QWidget#separator { background: %5; }
+            QFrame#navigation { background: %2; border-radius: 24px; }
+            QToolButton#nav { background: transparent; color: %4; border-radius: 19px; padding: 4px 0; font-size: 12px; }
+            QToolButton#nav:hover { background: %7; }
+            QToolButton#nav:checked { background: %1; color: %6; }
+            QPushButton:focus, QToolButton#nav:focus { border-color: %6; }
+            QPushButton:disabled { color: %4; background: %2; }
             QScrollArea { border: 0; background: transparent; }
+            QScrollBar:vertical { width: 8px; background: transparent; }
+            QScrollBar::handle:vertical { background: %5; min-height: 32px; border-radius: 3px; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
             QProgressBar { border: 0; background: %7; border-radius: 3px; height: 6px; }
             QProgressBar::chunk { background: %6; border-radius: 3px; }
-        )CSS").arg(base, panel, ink, muted, border, accent, mild, onAccent));
-        setObjectName("store");
-        auto *root = new QVBoxLayout(this);
-        root->setContentsMargins(26, 22, 26, 18);
-        root->setSpacing(13);
+        )CSS").arg(base, panel, ink, muted, border, accent, mild, onAccent, dark ? "#FF827F" : "#C52934"));
+
+        auto *outer = new QHBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        auto *column = new QWidget;
+        column->setMaximumWidth(1050);
+        outer->addWidget(column);
+        auto *root = new QVBoxLayout(column);
+        root->setContentsMargins(22, 16, 22, 14);
+        root->setSpacing(12);
         auto *header = new QHBoxLayout;
-        header->addWidget(label("Store", "title"), 1);
-        refresh = button("Refresh catalog");
-        refresh->setIcon(QIcon::fromTheme("view-refresh"));
+        header->setSpacing(10);
+        auto *logo = label({});
+        logo->setPixmap(glyph(Symbol::Bag, accent, 35, dpr));
+        header->addWidget(logo);
+        header->addWidget(label("Store", "title"));
+        status = label("Reading local packages…", "meta", true);
+        status->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        header->addWidget(status, 1);
+        refresh = button({}, "refresh");
+        refresh->setFixedSize(36, 36);
+        refresh->setAccessibleName("Refresh catalog");
+        refresh->setToolTip("Refresh catalog");
+        refresh->setIcon(QIcon(glyph(Symbol::Refresh, accent, 22, dpr)));
+        refresh->setIconSize(QSize(22, 22));
         header->addWidget(refresh);
         root->addLayout(header);
 
         searchField = new QLineEdit;
-        searchField->setPlaceholderText("Search Arch packages, apps and tools");
+        searchField->setObjectName("search");
         searchField->setClearButtonEnabled(true);
         searchField->setAccessibleName("Search packages");
-        searchField->addAction(QIcon::fromTheme("edit-find"), QLineEdit::LeadingPosition);
+        searchField->addAction(QIcon(glyph(Symbol::Search, muted, 20, dpr)), QLineEdit::LeadingPosition);
+        auto *find = new QShortcut(QKeySequence::Find, this);
+        connect(find, &QShortcut::activated, this, [this] {
+            searchField->setFocus();
+            searchField->selectAll();
+        });
         root->addWidget(searchField);
-        status = label("Reading local packages…", "muted", true);
-        root->addWidget(status);
         if (!sample && QFileInfo::exists("/run/archiso/bootmnt"))
             root->addWidget(label("Live session · Package changes may be lost after reboot.", "muted", true));
 
@@ -395,16 +464,27 @@ public:
         auto *navFrame = new QFrame;
         navFrame->setObjectName("navigation");
         auto *nav = new QHBoxLayout(navFrame);
-        nav->setContentsMargins(6, 6, 6, 6);
+        nav->setContentsMargins(5, 5, 5, 5);
+        nav->setSpacing(2);
         const QStringList names{"Discover", "Search", "Installed", "Updates"};
-        const QStringList icons{"applications-other", "edit-find", "system-software-install", "system-software-update"};
+        const QList<Symbol> icons{Symbol::Discover, Symbol::Search, Symbol::Installed, Symbol::Updates};
         for (int i = 0; i < names.size(); ++i) {
-            auto *b = button(names[i], "nav");
+            auto *b = new QToolButton;
+            b->setText(names[i]);
+            b->setObjectName("nav");
+            b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+            b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            b->setCursor(Qt::PointingHandCursor);
             b->setCheckable(true);
-            b->setIcon(QIcon::fromTheme(icons[i]));
+            b->setFocusPolicy(Qt::StrongFocus);
+            QIcon icon;
+            icon.addPixmap(glyph(icons[i], muted, 21, dpr), QIcon::Normal, QIcon::Off);
+            icon.addPixmap(glyph(icons[i], accent, 21, dpr), QIcon::Normal, QIcon::On);
+            b->setIcon(icon);
+            b->setIconSize(QSize(21, 21));
             navigation << b;
             nav->addWidget(b, 1);
-            connect(b, &QPushButton::clicked, this, [this, i] { selectPage(i); });
+            connect(b, &QToolButton::clicked, this, [this, i] { selectPage(i); });
         }
         root->addWidget(navFrame);
 
@@ -453,12 +533,46 @@ public:
             !awaitingAnswer(":: Proceed with installation? [Y/n] ") ||
             !awaitingAnswer("Enter a number (default=1): ") ||
             awaitingAnswer("Proceed? [Y/n]\nDownloading...")) return false;
-        // Exercise all pages and actual widget rendering without a network or root.
-        for (int i = 0; i < 4; ++i) {
-            selectPage(i);
-            QApplication::processEvents();
-            if (grab().isNull()) return false;
+        // Test the actual widget bounds. A successful grab alone can hide a clipped row.
+        const auto initialSize = size();
+        for (const auto &dimensions : {initialSize, QSize(400, 650)}) {
+            resize(dimensions);
+            for (int i = 0; i < navigation.size(); ++i) {
+                navigation[i]->click();
+                // Showing the scroll bar schedules a second layout pass for the tile grid.
+                QApplication::processEvents();
+                QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+                QApplication::processEvents();
+                if (page != i || grab().isNull() || scroll->horizontalScrollBar()->maximum()) return false;
+                auto *body = scroll->widget();
+                const auto entries = body->findChildren<QPushButton *>("entry");
+                if (entries.isEmpty()) return false;
+                for (auto *entry : entries) {
+                    for (auto *child : entry->findChildren<QLabel *>())
+                        if (!entry->rect().contains(child->geometry())) return false;
+                }
+                if (i != 0) continue;
+                auto tiles = body->findChildren<QPushButton *>("collection");
+                if (tiles.size() != collections.size() || entries.size() != 3) return false;
+                QSet<int> columns;
+                for (auto *tile : tiles) {
+                    if (tile->height() < 100) return false;
+                    columns.insert(tile->x());
+                }
+                if (columns.size() != (width() < 660 ? 2 : 3)) return false;
+                auto *more = body->findChild<QPushButton *>("link");
+                if (!more) return false;
+                more->click();
+                if (scroll->widget()->findChildren<QPushButton *>("entry").size() != 7) return false;
+                expanded = false;
+                auto *tile = scroll->widget()->findChild<QPushButton *>("collection");
+                if (!tile) return false;
+                tile->click();
+                if (page != 1 || category < 0 || scroll->widget()->findChildren<QPushButton *>("entry").isEmpty())
+                    return false;
+            }
         }
+        resize(initialSize);
         selectPage(0);
         return true;
     }
@@ -475,7 +589,8 @@ private:
     QPushButton *refresh;
     QLabel *status;
     QScrollArea *scroll;
-    QList<QPushButton *> navigation;
+    QList<QToolButton *> navigation;
+    bool expanded = false;
     QTimer debounce;
     int page = 0, category = -1, limit = batchSize;
 
@@ -575,7 +690,7 @@ private:
         limit = batchSize;
         if (index != 1) searchField->clear();
         searchField->setPlaceholderText(index == 2 ? "Search installed packages" :
-            index == 3 ? "Search available updates" : "Search Arch packages, apps and tools");
+            index == 3 ? "Search available updates" : "Search apps, games and packages");
         render();
         if (page == 1) searchField->setFocus();
     }
@@ -593,7 +708,7 @@ private:
         auto *layout = new QVBoxLayout(body);
         layout->setSizeConstraint(QLayout::SetMinimumSize);
         layout->setContentsMargins(1, 2, 1, 4);
-        layout->setSpacing(10);
+        layout->setSpacing(8);
         scroll->setWidget(body);
         return layout;
     }
@@ -638,10 +753,12 @@ private:
         dialog.setWindowTitle("Store");
         dialog.resize(640, 480);
         auto *layout = new QVBoxLayout(&dialog);
+        layout->setContentsMargins(22, 22, 22, 22);
+        layout->setSpacing(16);
         auto *heading = new QHBoxLayout;
         heading->addWidget(packageIcon(pkg));
         auto *text = new QVBoxLayout;
-        text->addWidget(label(displayName(pkg), "section"));
+        text->addWidget(label(displayName(pkg), "section", true));
         text->addWidget(label(pkg.name + (pkg.repo.isEmpty() ? " · Local package" : " · " + pkg.repo), "muted"));
         heading->addLayout(text, 1);
         layout->addLayout(heading);
@@ -659,7 +776,7 @@ private:
             connect(b, &QPushButton::clicked, &dialog, [&, action] { chosen = action; dialog.accept(); });
         };
         if (!pkg.repo.isEmpty()) add("Download only", "download");
-        if (!pkg.installed.isEmpty()) add("Remove", "remove");
+        if (!pkg.installed.isEmpty()) add("Remove", "remove", "remove");
         controls->addStretch();
         if (!pkg.update.isEmpty()) add("Update system", "update", "primary");
         else if (pkg.installed.isEmpty() && !pkg.repo.isEmpty()) add("Install", "install", "primary");
@@ -680,46 +797,54 @@ private:
         if (!chosen.isEmpty()) transact(chosen, pkg);
     }
 
-    QWidget *card(const Package &pkg)
+    void packageRow(QVBoxLayout *layout, const Package &pkg, bool first)
     {
-        auto *frame = new QFrame;
-        frame->setObjectName("card");
-        frame->setMinimumHeight(83);
-        auto *row = new QHBoxLayout(frame);
-        row->setContentsMargins(12, 10, 12, 10);
-        row->setSpacing(12);
-        row->addWidget(packageIcon(pkg), 0, Qt::AlignVCenter);
-        auto *text = new QVBoxLayout;
-        text->setSpacing(3);
-        const auto title = displayName(pkg);
-        auto *name = label(title.size() > 58 ? title.left(55) + "…" : title, "rowTitle", true);
-        name->setToolTip(pkg.name);
-        text->addWidget(name);
-        QString description = pkg.description;
-        if (description.size() > 135) description = description.left(132) + "…";
-        auto *desc = label(description.isEmpty() ? pkg.name : description, "muted", true);
-        desc->setToolTip(pkg.description);
-        text->addWidget(desc);
-        QString meta = pkg.repo.isEmpty() ? "Local package" : pkg.repo + " · " + pkg.version;
-        if (!pkg.installed.isEmpty()) meta += " · Installed " + pkg.installed;
-        if (!pkg.update.isEmpty()) meta += " → " + pkg.update;
-        text->addWidget(label(meta, "muted", true));
-        row->addLayout(text, 1);
-        auto *more = button("Details");
-        connect(more, &QPushButton::clicked, this, [this, pkg] { details(pkg); });
-        row->addWidget(more);
-        if (pkg.installed.isEmpty() && !pkg.repo.isEmpty()) {
-            auto *install = button("Install", "primary");
-            install->setEnabled(!sample);
-            connect(install, &QPushButton::clicked, this, [this, pkg] { transact("install", pkg); });
-            row->addWidget(install);
-        } else if (page == 2 && !pkg.installed.isEmpty()) {
-            auto *remove = button("Remove");
-            remove->setEnabled(!sample);
-            connect(remove, &QPushButton::clicked, this, [this, pkg] { transact("remove", pkg); });
-            row->addWidget(remove);
+        if (!first) {
+            auto *line = new QWidget;
+            line->setObjectName("separator");
+            line->setFixedHeight(1);
+            auto *divider = new QHBoxLayout;
+            divider->setContentsMargins(74, 0, 0, 0);
+            divider->addWidget(line);
+            layout->addLayout(divider);
         }
-        return frame;
+        auto *row = new QHBoxLayout;
+        row->setSpacing(10);
+        row->setContentsMargins(0, 0, 6, 0);
+        // Keep details and the package action as separate keyboard targets.
+        auto *entry = button({}, "entry");
+        entry->setMinimumHeight(page == 0 ? 62 : 70);
+        entry->setAccessibleName("Details for " + pkg.name);
+        entry->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        auto *inner = new QHBoxLayout(entry);
+        inner->setContentsMargins(5, 4, 5, 4);
+        inner->setSpacing(14);
+        inner->addWidget(packageIcon(pkg));
+        auto *text = new QVBoxLayout;
+        text->setSpacing(page == 0 ? 3 : 1);
+        text->setAlignment(Qt::AlignVCenter);
+        text->addWidget(new ElidedLabel(displayName(pkg), "rowTitle"));
+        text->addWidget(new ElidedLabel(pkg.description.isEmpty() ? pkg.name : pkg.description, "muted"));
+        QString meta = pkg.repo.isEmpty() ? "Local package" : pkg.repo + " · " + pkg.version;
+        if (!pkg.update.isEmpty()) meta = pkg.installed + " → " + pkg.update + " · " + pkg.repo;
+        else if (!pkg.installed.isEmpty()) meta += " · Installed " + pkg.installed;
+        if (page != 0) text->addWidget(new ElidedLabel(meta, "meta"));
+        entry->setAccessibleDescription(pkg.description + " · " + meta);
+        inner->addLayout(text, 1);
+        connect(entry, &QPushButton::clicked, this, [this, pkg] { details(pkg); });
+        row->addWidget(entry, 1);
+        const bool install = pkg.installed.isEmpty() && !pkg.repo.isEmpty();
+        const bool remove = page == 2 && !pkg.installed.isEmpty();
+        auto *action = button(install ? "Get" : remove ? "Remove" : "Details", remove ? "remove" : "action");
+        action->setMinimumSize(84, 32);
+        action->setAccessibleName((install ? "Install " : remove ? "Remove " : "Details for ") + pkg.name);
+        action->setToolTip(install ? "Install " + pkg.name : meta);
+        connect(action, &QPushButton::clicked, this, [this, pkg, install, remove] {
+            if (install || remove) transact(install ? "install" : "remove", pkg);
+            else details(pkg);
+        });
+        row->addWidget(action);
+        layout->addLayout(row);
     }
 
     void list(QVBoxLayout *layout, const QList<Package> &items)
@@ -733,7 +858,7 @@ private:
             return;
         }
         const int shown = qMin(limit, int(items.size()));
-        for (int i = 0; i < shown; ++i) layout->addWidget(card(items[i]));
+        for (int i = 0; i < shown; ++i) packageRow(layout, items[i], i == 0);
         if (shown < items.size()) {
             auto *more = button(QString("Show more (%1 of %2)").arg(shown).arg(items.size()));
             layout->addWidget(more);
@@ -748,43 +873,50 @@ private:
 
     void discover(QVBoxLayout *layout)
     {
-        layout->addWidget(label("Discover", "section"));
-        layout->addWidget(label("Software from your configured Arch repositories.", "muted"));
-        auto *grid = new QGridLayout;
-        grid->setSpacing(9);
-        for (int i = 0; i < collections.size(); ++i) {
-            const auto &collection = collections[i];
-            auto *tile = button(QString("%1\n%2").arg(collection.title, collection.subtitle));
-            tile->setMinimumHeight(78);
-            tile->setIcon(QIcon::fromTheme(collection.icon));
-            tile->setIconSize(QSize(26, 26));
-            tile->setStyleSheet(QString("QPushButton { background:%1; color:white; border:0; border-radius:11px; text-align:left; padding:13px; } "
-                                       "QPushButton:hover { border:2px solid white; padding:11px; }").arg(collection.color));
-            connect(tile, &QPushButton::clicked, this, [this, i] {
-                searchField->clear();
-                page = 1;
-                searchField->setPlaceholderText("Search Arch packages, apps and tools");
-                category = i;
-                limit = batchSize;
-                render();
-            });
-            grid->addWidget(tile, i / 3, i % 3);
-            grid->setColumnStretch(i % 3, 1);
-        }
-        layout->addLayout(grid);
-        layout->addWidget(label("Suggested software", "section"));
         const QStringList suggestions{"firefox", "libreoffice-fresh", "gimp", "vlc", "krita", "qtcreator", "supertuxkart"};
-        int added = 0;
+        QList<Package> picks;
         for (const auto &name : suggestions) {
             const auto found = std::find_if(packages.cbegin(), packages.cend(), [&](const Package &pkg) {
                 return pkg.name == name && !pkg.repo.isEmpty();
             });
-            if (found != packages.cend()) {
-                layout->addWidget(card(*found));
-                if (++added == 5) break;
-            }
+            if (found != packages.cend()) picks << *found;
         }
-        if (!added) layout->addWidget(label("Refresh the catalog to discover software.", "muted"));
+        if (!picks.isEmpty()) {
+            auto *heading = new QHBoxLayout;
+            heading->addWidget(label("Suggested", "section"), 1);
+            if (picks.size() > 3) {
+                auto *more = button(expanded ? "Show less" : "See all", "link");
+                connect(more, &QPushButton::clicked, this, [this] {
+                    expanded = !expanded;
+                    render();
+                });
+                heading->addWidget(more);
+            }
+            layout->addLayout(heading);
+            for (int i = 0; i < picks.size() && (expanded || i < 3); ++i)
+                packageRow(layout, picks[i], i == 0);
+            layout->addSpacing(8);
+        } else if (remote.isEmpty() && !busy) {
+            layout->addWidget(label("Refresh the catalog to discover software.", "muted"));
+        }
+        layout->addWidget(label("Browse", "section"));
+        auto *grid = new StoreArt::Grid;
+        for (int i = 0; i < collections.size(); ++i) {
+            const auto &c = collections[i];
+            auto *tile = new StoreArt::Tile(c.title, c.art, c.start, c.end);
+            tile->setToolTip(c.subtitle);
+            tile->setAccessibleDescription(c.subtitle);
+            connect(tile, &QPushButton::clicked, this, [this, i] {
+                debounce.stop();
+                searchField->clear();
+                page = 1;
+                category = i;
+                limit = batchSize;
+                render();
+            });
+            grid->add(tile);
+        }
+        layout->addWidget(grid);
     }
 
     void render()
@@ -801,7 +933,7 @@ private:
                 auto *heading = new QHBoxLayout;
                 heading->addWidget(label(category < 0 ? "Search" : collections[category].title, "section"), 1);
                 if (category >= 0) {
-                    auto *all = button("All packages");
+                    auto *all = button("All packages", "link");
                     connect(all, &QPushButton::clicked, this, [this] { category = -1; limit = batchSize; render(); });
                     heading->addWidget(all);
                 }
