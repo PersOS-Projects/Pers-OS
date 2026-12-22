@@ -2,6 +2,12 @@
   "logo": {
     "type": "file",
     "source": "/usr/share/fastfetch/logos/pers",
+    "color": {
+      "1": "38;2;120;230;95",
+      "2": "38;2;42;164;91",
+      "3": "38;2;85;210;100",
+      "4": "38;2;24;134;85"
+    },
     "padding": {
       "right": 2
     }
