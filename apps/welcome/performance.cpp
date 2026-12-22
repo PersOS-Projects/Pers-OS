@@ -81,6 +81,25 @@ bool hasSecondGpu()
     return reply.isValid() && reply.value().variant().toBool();
 }
 
+// Use a dedicated connection so leaving Gaming also cancels a late D-Bus
+// reply. The daemon drops holds when the requesting connection closes.
+bool requestGamingPower(bool enable)
+{
+    const QString name = "pers-gaming-power";
+    QDBusConnection::disconnectFromBus(name);
+    if (!enable)
+        return false;
+    auto bus = QDBusConnection::connectToBus(QDBusConnection::SystemBus, name);
+    const QString service = "org.freedesktop.UPower.PowerProfiles";
+    auto msg = QDBusMessage::createMethodCall(service,
+        "/org/freedesktop/UPower/PowerProfiles", service, "HoldProfile");
+    msg << QString("performance") << QString("Gaming mode") << QString("pers-performance");
+    QDBusReply<uint> reply = bus.call(msg, QDBus::Block, 1500);
+    if (!reply.isValid())
+        QDBusConnection::disconnectFromBus(name);
+    return reply.isValid();
+}
+
 QString gameModeRequest(bool enable)
 {
     auto msg = QDBusMessage::createMethodCall("com.feralinteractive.GameMode",
@@ -150,6 +169,7 @@ bool testProfiles()
         result.value("CARGO_BUILD_JOBS") == "6" &&
         clean.value("MAKEFLAGS") == "-j3" && clean.value("CMAKE_BUILD_PARALLEL_LEVEL") == "3" &&
         !clean.contains("CMAKE_CXX_COMPILER_LAUNCHER") &&
+        gameCommand("%command%", true).join(' ') == "switcherooctl launch gamemoderun %command%" &&
         gameCommand(file, true) == QStringList{"switcherooctl", "launch", "gamemoderun", file} &&
         gameCommand(file, false) == QStringList{"gamemoderun", file};
 }
@@ -231,6 +251,7 @@ int main(int argc, char **argv)
 
     enum Mode { Balanced, Gaming, Development };
     int active = settings.value("development", false).toBool() ? Development : Balanced;
+    bool powerRequested = false;
     auto status = new QLabel;
     status->setObjectName("resources");
     layout->addWidget(status);
@@ -253,12 +274,12 @@ int main(int argc, char **argv)
     games->setSpacing(12);
     games->addWidget(description("Gaming keeps GameMode on after closing Settings until "
         "you change modes or sign out. This may increase heat and battery use."));
-    games->addWidget(description("For a single game, use the launcher below in any mode."));
+    games->addWidget(description("Launch here or use the Steam options below. Set textures to High in the game if VRAM allows."));
     const bool dual = !testing && hasSecondGpu();
     auto gpu = new QCheckBox(dual ? "Prefer the secondary GPU for this game"
                                  : "System GPU • no secondary GPU detected");
     gpu->setEnabled(dual);
-    gpu->setChecked(dual && settings.value("secondaryGpu", false).toBool());
+    gpu->setChecked(dual && settings.value("secondaryGpu", true).toBool());
     games->addWidget(gpu);
     auto play = new QPushButton("Choose game and launch…");
     play->setObjectName("primary");
@@ -351,7 +372,11 @@ int main(int argc, char **argv)
     apply->setObjectName("primary");
     layout->addWidget(apply);
     auto updateMode = [&] {
-        status->setText("Active mode   •   " + tabs->tabText(active));
+        QString summary = "Active mode   •   " + tabs->tabText(active);
+        if (active == Gaming)
+            summary += powerRequested ? "   •   Performance profile requested"
+                                      : "   •   GameMode only";
+        status->setText(summary);
         int next = tabs->currentIndex();
         apply->setText(next == active
             ? (active == Development ? "Save development settings" : "Already active")
@@ -376,6 +401,7 @@ int main(int argc, char **argv)
                     QMessageBox::warning(&window, "GameMode unavailable", error);
                     return;
                 }
+                powerRequested = requestGamingPower(next == Gaming);
             }
         }
         active = next;
@@ -393,8 +419,10 @@ int main(int argc, char **argv)
             QMessageBox::warning(&window, "Settings error", "Could not save your terminal defaults.");
     });
     QObject::connect(&app, &QApplication::aboutToQuit, [&] {
-        if (active == Gaming && !testing)
+        if (active == Gaming && !testing) {
+            requestGamingPower(false);
             gameModeRequest(false);
+        }
     });
     window.show();
     if (testing) {

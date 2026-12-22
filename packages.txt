@@ -34,6 +34,7 @@ python
 archlinux-keyring
 chafa
 gamemode
+power-profiles-daemon
 switcheroo-control
 ccache
 pacman-contrib
