@@ -14,7 +14,7 @@ check() {
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
                 overlay/etc/environment overlay/etc/skel/.config/alacritty/alacritty.toml overlay/etc/skel/.config/hypr/hyprland.lua overlay/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
                 overlay/etc/skel/.config/gtk-3.0/settings.ini overlay/etc/skel/.config/gtk-4.0/settings.ini \
-                apps/welcome/store.cpp apps/welcome/store-catalog.h apps/welcome/store-art.h overlay/usr/share/applications/pers-store.desktop overlay/usr/local/bin/pers-store-transaction overlay/usr/share/polkit-1/actions/ir.perslinux.store.policy \
+                apps/welcome/store.cpp apps/welcome/store-catalog.h apps/welcome/store-art.h overlay/usr/share/applications/pers-store.desktop overlay/usr/local/bin/pers-store-transaction overlay/usr/share/pers/store-mirrors.py overlay/usr/share/polkit-1/actions/ir.perslinux.store.policy \
                 apps/welcome/fonts.cpp overlay/usr/share/applications/pers-fonts.desktop overlay/etc/fonts/conf.d/99-pers-font-preferences.conf overlay/etc/fonts/conf.d/69-pers-vazirmatn.conf \
                 apps/welcome/apple-emoji-font.h scripts/stage-apple-emoji.sh \
                 overlay/usr/share/pers/settings-actions.py overlay/etc/pacman.d/hooks/95-performance-settings.hook \
@@ -263,6 +263,7 @@ printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profi
 printf '\nfile_permissions["/usr/bin/pers-performance"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-fonts"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-store"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/share/pers/store-mirrors.py"]="0:0:644"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\nfile_permissions["/usr/bin/pers-calculator"]="0:0:755"\n' >> "$profile/profiledef.sh"
 bash -n "$profile/profiledef.sh"

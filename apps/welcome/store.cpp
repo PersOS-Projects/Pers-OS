@@ -9,6 +9,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QFileInfo>
+#include <QFile>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QIcon>
@@ -212,7 +213,9 @@ public:
         log->setLineWrapMode(QPlainTextEdit::NoWrap);
         log->setAccessibleName("Package transaction details");
         layout->addWidget(log, 1);
-        auto *instructions = label("Review the package manager's questions. Reply only when prompted.", "muted", true);
+        auto *instructions = label(operation.startsWith("mirrors-")
+            ? "Administrator approval is required to change system mirrors."
+            : "Review the package manager's questions. Reply only when prompted.", "muted", true);
         layout->addWidget(instructions);
         auto *controls = new QHBoxLayout;
         answer = new QLineEdit;
@@ -250,6 +253,8 @@ public:
         process.start("/usr/bin/pkexec", arguments);
     }
 
+    bool succeeded() const { return success; }
+
     void reject() override
     {
         if (finished) QDialog::reject();
@@ -272,7 +277,7 @@ private:
     QString tail;
     QStringList arguments;
     bool fallbackStarted = false;
-    bool finished = false, waiting = false;
+    bool finished = false, waiting = false, success = false;
 
     void enableAnswer(bool enable)
     {
@@ -341,6 +346,7 @@ private:
             }
         }
         finished = true;
+        success = code == 0;
         enableAnswer(false);
         progress->setRange(0, 100);
         progress->setValue(code == 0 ? 100 : 0);
@@ -352,6 +358,96 @@ private:
         else state->setText("Transaction failed. Review the package manager output.");
         if (code < 0) log->appendPlainText(process.errorString());
     }
+};
+
+class MirrorSettingsDialog final : public QDialog {
+public:
+    explicit MirrorSettingsDialog(QWidget *parent, bool sample = false) : QDialog(parent)
+    {
+        setWindowTitle("Store Settings");
+        setObjectName("mirrorSettings");
+        resize(620, 480);
+        auto *layout = new QVBoxLayout(this);
+        layout->addWidget(label("Mirrors", "section"));
+        layout->addWidget(label("Mirrors are tried from top to bottom. Remove # to enable a "
+            "server, or add an HTTP(S) Server line. Prefer HTTPS.", "muted", true));
+        editor = new QPlainTextEdit;
+        editor->setObjectName("mirrorEditor");
+        editor->setAccessibleName("Arch package mirror list");
+        editor->setLineWrapMode(QPlainTextEdit::NoWrap);
+        editor->setPlaceholderText("Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch");
+        layout->addWidget(editor, 1);
+        auto *geo = button("Prefer Arch geo mirror");
+        geo->setObjectName("mirrorGeo");
+        layout->addWidget(geo);
+        auto *note = label("Changes affect system package downloads. A copy of the previous "
+            "list is saved automatically.", "muted", true);
+        layout->addWidget(note);
+        auto *row = new QHBoxLayout;
+        auto *restore = button("Restore previous");
+        restore->setObjectName("mirrorRestore");
+        row->addWidget(restore);
+        row->addStretch();
+        auto *cancel = button("Cancel");
+        row->addWidget(cancel);
+        auto *save = button("Save mirrors", "primary");
+        save->setObjectName("mirrorSave");
+        row->addWidget(save);
+        layout->addLayout(row);
+        bool readable = false;
+        if (sample) {
+            editor->setPlainText("# Sample mirror\nServer = https://example.invalid/$repo/os/$arch\n");
+            readable = true;
+        } else {
+            QFile file("/etc/pacman.d/mirrorlist");
+            if (file.open(QIODevice::ReadOnly)) {
+                const auto data = file.read(96 * 1024 + 1);
+                readable = data.size() <= 96 * 1024 && file.error() == QFile::NoError;
+                if (readable) editor->setPlainText(QString::fromUtf8(data));
+            }
+        }
+        if (!readable)
+            note->setText("Cannot read the system mirror list, or it exceeds the 96 KiB limit.");
+        editor->setReadOnly(!readable);
+        geo->setEnabled(readable);
+        restore->setEnabled(!sample && QFileInfo::exists("/etc/pacman.d/mirrorlist.pers-store-backup"));
+        auto updateSave = [this, save, readable] {
+            const auto data = editor->toPlainText().toUtf8();
+            save->setEnabled(readable && !data.trimmed().isEmpty() && data.size() <= 96 * 1024);
+        };
+        connect(editor, &QPlainTextEdit::textChanged, this, updateSave);
+        updateSave();
+        connect(geo, &QPushButton::clicked, this, [this] {
+            const QString server = "Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch";
+            auto lines = editor->toPlainText().split('\n');
+            lines.removeAll(server);
+            lines.prepend(server);
+            editor->setPlainText(lines.join('\n'));
+        });
+        connect(save, &QPushButton::clicked, this, [this] {
+            if (QMessageBox::question(this, "Store Settings",
+                "Save these mirrors for the entire system?", QMessageBox::Yes | QMessageBox::No,
+                QMessageBox::No) == QMessageBox::Yes) {
+                operation = "mirrors-save";
+                accept();
+            }
+        });
+        connect(restore, &QPushButton::clicked, this, [this] {
+            if (QMessageBox::question(this, "Store Settings",
+                "Restore the previous system mirror list?", QMessageBox::Yes | QMessageBox::No,
+                QMessageBox::No) == QMessageBox::Yes) {
+                operation = "mirrors-restore";
+                accept();
+            }
+        });
+        connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
+    }
+
+    QString operation;
+    QString payload() const { return operation == "mirrors-save" ? editor->toPlainText() : QString(); }
+
+private:
+    QPlainTextEdit *editor;
 };
 
 class StoreWindow final : public QWidget {
@@ -439,6 +535,11 @@ public:
         refresh->setIcon(QIcon(glyph(Symbol::Refresh, accent, 22, dpr)));
         refresh->setIconSize(QSize(22, 22));
         header->addWidget(refresh);
+        auto *settingsButton = button("Settings");
+        settingsButton->setObjectName("storeSettings");
+        settingsButton->setToolTip("Store settings and package mirrors");
+        header->addWidget(settingsButton);
+        connect(settingsButton, &QPushButton::clicked, this, [this] { openSettings(); });
         root->addLayout(header);
 
         searchField = new QLineEdit;
@@ -573,7 +674,18 @@ public:
         }
         resize(initialSize);
         selectPage(0);
-        return true;
+        MirrorSettingsDialog settings(this, true);
+        auto *editor = settings.findChild<QPlainTextEdit *>("mirrorEditor");
+        auto *geo = settings.findChild<QPushButton *>("mirrorGeo");
+        auto *save = settings.findChild<QPushButton *>("mirrorSave");
+        if (!findChild<QPushButton *>("storeSettings") || !editor || !geo || !save)
+            return false;
+        geo->click();
+        geo->click();
+        if (editor->toPlainText().count("https://geo.mirror.pkgbuild.com/") != 1 ||
+            !editor->toPlainText().contains("example.invalid") || !save->isEnabled()) return false;
+        editor->clear();
+        return !save->isEnabled();
     }
 
 private:
@@ -590,6 +702,7 @@ private:
     QScrollArea *scroll;
     QList<QToolButton *> navigation;
     bool expanded = false;
+    bool refreshAfterSettings = false;
     QTimer debounce;
     int page = 0, category = -1, limit = batchSize;
 
@@ -638,6 +751,10 @@ private:
                 setBusy(false, mirrorStatus.isEmpty() ? summary : mirrorStatus + " · " + summary);
                 render();
                 if (completed) completed();
+                if (refreshAfterSettings && !busy) {
+                    refreshAfterSettings = false;
+                    refreshMirrors();
+                }
             });
         });
     }
@@ -679,6 +796,20 @@ private:
             mirrorLock.reset();
             loadSnapshot("Reading available packages…");
         });
+    }
+
+    void openSettings()
+    {
+        if (sample) return;
+        MirrorSettingsDialog settings(this);
+        if (settings.exec() != QDialog::Accepted) return;
+        TransactionDialog transaction(this, settings.operation, settings.payload());
+        transaction.exec();
+        if (!transaction.succeeded()) return;
+        // An existing isolated catalog refresh may still be using the old mirrors.
+        // Queue one more refresh without touching the live system sync database.
+        if (busy) refreshAfterSettings = true;
+        else refreshMirrors();
     }
 
     void selectPage(int index)

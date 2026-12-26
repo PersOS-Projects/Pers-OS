@@ -23,8 +23,16 @@ selections. Qt uses the session's display backend.
 The refresh button uses Arch's `checkupdates` from pacman-contrib with a
 separate per-user catalog database, leaving the system sync database alone
 during browsing. Store reads packages from the repositories and mirrors in
-the system's pacman configuration. It does not use AUR, third-party installers,
-or alter mirror configuration.
+the system's pacman configuration. It does not use AUR or third-party installers.
+
+Open **Settings → Mirrors** in Store to edit the system mirror order, enable or
+disable servers with comments, or move the Arch geo mirror to the top. Save
+requires administrator approval and validates the standard HTTP(S) Server
+lines. Store backs up the old list to `/etc/pacman.d/mirrorlist.pers-store-backup`
+and offers **Restore previous**. Changing mirrors does not disable package
+signature verification or change repository definitions. Store refreshes its
+isolated catalog using the new list; normal package operations still follow
+pacman's full-upgrade rules.
 
 Installation uses a synchronized pacman system upgrade with the selected
 package. Removal keeps pacman's dependency checks. Download only uses the
@@ -36,5 +44,5 @@ session has no PolicyKit authentication agent, Store starts the installed
 graphical agent as the current user and retries authentication once.
 Authorization is still required.
 
-Settings and cached catalog data are per user. Changes in a live session are
+Mirror settings are system-wide; cached catalog data is per user. Changes in a live session are
 temporary unless the live environment has persistent storage.
