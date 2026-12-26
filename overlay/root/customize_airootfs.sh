@@ -3,6 +3,8 @@ set -euo pipefail
 # Fail before packing an ISO if Calamares cannot load its runtime libraries.
 # Run in the target root, not on the build host, to check the actual image.
 ldconfig
+# The installed system needs the same signed multilib repositories as the ISO build.
+bash /usr/local/bin/pers-enable-multilib /etc/pacman.conf
 pacman -Q calamares kpmcore
 shopt -s nullglob
 installer_libraries=(/usr/lib/libcalamares*.so* /usr/lib/calamares/modules/*/*.so)

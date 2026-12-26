@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Open with Wine
+Comment=Run a Windows executable using Wine
+Exec=pers-windows-games --wine %f
+Icon=applications-games
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;
+StartupNotify=true

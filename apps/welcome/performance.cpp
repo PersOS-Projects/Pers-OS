@@ -284,6 +284,14 @@ int main(int argc, char **argv)
     auto play = new QPushButton("Choose game and launch…");
     play->setObjectName("primary");
     games->addWidget(play);
+    auto windowsGames = new QPushButton("Launch Windows game…");
+    games->addWidget(windowsGames);
+    QObject::connect(windowsGames, &QPushButton::clicked, [&] {
+        QStringList args;
+        if (gpu->isChecked()) args << "--discrete";
+        if (!QProcess::startDetached("/usr/bin/pers-windows-games", args))
+            QMessageBox::warning(&window, "Windows Games", "Windows Games is not installed.");
+    });
     auto copy = new QPushButton;
     games->addWidget(copy);
     auto steam = description("");

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Called for the staged ISO pacman configuration and for the image's own config.
+set -euo pipefail
+[[ $# == 1 && -f $1 ]] || { echo 'Usage: pers-enable-multilib PACMAN_CONF' >&2; exit 2; }
+# Leave an existing enabled repository untouched, including its signature rules.
+if ! grep -Eq '^[[:space:]]*\[multilib\][[:space:]]*(#.*)?$' "$1"; then
+    printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$1"
+fi

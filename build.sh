@@ -19,6 +19,8 @@ check() {
                 apps/welcome/apple-emoji-font.h scripts/stage-apple-emoji.sh \
                 overlay/usr/share/pers/settings-actions.py overlay/etc/pacman.d/hooks/95-performance-settings.hook \
                 apps/welcome/performance.cpp overlay/etc/fish/conf.d/pers-performance.fish overlay/usr/share/applications/pers-performance.desktop \
+                apps/welcome/windows-games.cpp overlay/usr/local/bin/pers-enable-multilib \
+                overlay/usr/share/applications/pers-windows-games.desktop overlay/usr/share/applications/pers-wine.desktop overlay/usr/share/applications/pers-proton.desktop \
                 overlay/usr/share/applications/pers-terminal.desktop \
                 overlay/usr/share/pers/hyprland.conf overlay/usr/share/pers/hyprland.lua overlay/usr/share/pers/hyprland-bindings.lua overlay/usr/share/pers/alacritty.toml overlay/usr/share/pers/uwsm-env overlay/usr/share/pers/hyprpaper.conf overlay/usr/share/pers/hyprlock.conf overlay/usr/share/pers/hyprland-bindings.conf \
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
@@ -127,6 +129,7 @@ fi
 [[ -x $root/build/native/pers-calculator ]] || { echo "Build Pers Calculator using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-performance ]] || { echo "Build Performance using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-fonts ]] || { echo "Build Fonts using make packages." >&2; exit 1; }
+[[ -x $root/build/native/pers-windows-games ]] || { echo "Build Windows Games using make packages." >&2; exit 1; }
 [[ -x $root/build/native/pers-store ]] || { echo "Build Store using make packages." >&2; exit 1; }
 mkdir -p build out
 work=$(mktemp -d "$root/build/iso.XXXXXX")
@@ -136,6 +139,7 @@ mkdir "$work/pacman-cache"
 echo "Staging the installed official Archiso releng profile: $profile"
 cp -a /usr/share/archiso/configs/releng/. "$profile/"
 cp -a overlay/. "$profile/airootfs/"
+bash overlay/usr/local/bin/pers-enable-multilib "$profile/pacman.conf"
 
 # Releng uses Zsh for its recovery account. Keep root on a POSIX-compatible
 # shell before dropping Zsh from the image. Desktop accounts use Fish.
@@ -218,6 +222,7 @@ install -m755 build/native/pers-calculator "$image/usr/bin/pers-calculator"
 install -m755 build/native/pers-performance "$image/usr/bin/pers-performance"
 install -m755 build/native/pers-fonts "$image/usr/bin/pers-fonts"
 install -m755 build/native/pers-store "$image/usr/bin/pers-store"
+install -m755 build/native/pers-windows-games "$image/usr/bin/pers-windows-games"
 install -Dm644 overlay/usr/share/applications/pers-fonts.desktop \
     "$image/usr/share/plasma/systemsettings/externalmodules/pers-fonts.desktop"
 install -Dm644 overlay/usr/share/applications/pers-performance.desktop \
@@ -263,6 +268,7 @@ printf '\nfile_permissions["/usr/bin/pers-keys"]="0:0:755"\n' >> "$profile/profi
 printf '\nfile_permissions["/usr/bin/pers-performance"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-fonts"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-store"]="0:0:755"\n' >> "$profile/profiledef.sh"
+printf '\nfile_permissions["/usr/bin/pers-windows-games"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/share/pers/store-mirrors.py"]="0:0:644"\nfile_permissions["/usr/share/pers/store-nvidia.py"]="0:0:644"\nfile_permissions["/usr/share/pers/nvidia-pci.tsv"]="0:0:644"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/root/customize_airootfs.sh"]="0:0:755"\n' >> "$profile/profiledef.sh"
 printf '\nfile_permissions["/usr/bin/pers-emojys"]="0:0:755"\nfile_permissions["/usr/bin/pers-calculator"]="0:0:755"\n' >> "$profile/profiledef.sh"

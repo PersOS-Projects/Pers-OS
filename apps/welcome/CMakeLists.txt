@@ -56,3 +56,11 @@ set_tests_properties(store_catalog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offsc
 add_test(NAME store_transaction_arguments COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/test-store-transaction.sh")
 add_test(NAME store_desktop_support
     COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/test-store-desktops.sh" "$<TARGET_FILE:pers-store>")
+
+add_executable(pers-windows-games windows-games.cpp)
+target_link_libraries(pers-windows-games PRIVATE Qt6::Widgets)
+target_compile_options(pers-windows-games PRIVATE -Wall -Wextra -Wpedantic)
+install(TARGETS pers-windows-games RUNTIME DESTINATION bin)
+add_test(NAME windows_games_launcher COMMAND pers-windows-games --self-test)
+set_tests_properties(windows_games_launcher PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+add_test(NAME windows_games_multilib COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/test-windows-games.sh")

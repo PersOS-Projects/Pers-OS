@@ -94,3 +94,24 @@ The release also carries `SHA256SUMS`, `SOURCE_COMMIT` and `boot-logs.zip` with 
 Experimental. The automated test validates live boot, not disk installation, firmware coverage or all hardware. Test installation in a disposable virtual machine before distributing it or using physical disks. Secure Boot signing is not yet provided.
 
 Pers Linux is built on Arch Linux, KDE and Calamares. The independent ISO/CI structure is inspired by other Arch-based community projects, including Kian OS, but does not vendor Kian OS source code.
+
+### Windows games (Wine and Proton)
+
+Pers OS includes Wine, Wine Mono/Gecko, Steam, umu-launcher and 32-bit graphics
+support on every supported desktop. No Store download is needed. Open
+**Windows Games** from the app menu or **Performance → Gaming → Launch Windows
+game**, or open a Windows `.exe` with Windows Games in the file manager.
+
+Choose GE-Proton for games or Wine for applications and older games, select
+the executable and press **Launch game**. The first Proton launch downloads
+the Proton build and its Linux runtime using umu; an internet connection and
+free disk space are required. Steam users can enable compatibility in Steam
+Settings and select Proton from a game's Properties → Compatibility.
+
+Each game has a separate Wine or Proton prefix under
+`~/.local/share/pers-windows-games/prefixes/` (or the configured XDG data
+directory). Use the same profile name for setup and game executables that
+need to share a prefix. GameMode and discrete GPU selection are optional.
+Install a compatible NVIDIA driver on NVIDIA systems before playing. Game
+compatibility, anti-cheat support and FPS vary by hardware and game; the
+launcher does not reduce texture quality or bypass anti-cheat.

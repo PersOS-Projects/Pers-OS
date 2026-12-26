@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Games
+Comment=Launch Windows executables with Wine or Proton
+Exec=pers-windows-games %f
+Icon=applications-games
+Terminal=false
+Categories=Game;Utility;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;
+StartupNotify=true
