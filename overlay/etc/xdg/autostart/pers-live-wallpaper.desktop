@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Pers animated wallpapers
+Exec=/usr/local/bin/pers-live-wallpaper
+OnlyShowIn=KDE;GNOME;XFCE;COSMIC;
+X-GNOME-Autostart-enabled=true

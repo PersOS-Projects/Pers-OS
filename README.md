@@ -11,7 +11,7 @@ An independent Arch Linux-based desktop distribution with a KDE Plasma live sess
 - KDE Plasma Wayland, Breeze Dark, Persian and English locales, Firefox, Dolphin, Konsole, Kate, GCC/G++, Git and Fastfetch.
 - **[Store](docs/store.md):** browse and search Arch repositories, install or remove packages, download to the package cache, and apply system updates through a graphical interface.
 - Fish is the default shell for the live desktop account and users created by Calamares.
-- **Wallpapers:** right-click the KDE Plasma desktop and open **Desktop and Wallpaper** to browse eight additional green wallpapers. Pers Linux Mountains is the default.
+- **Wallpapers:** all twelve Pers wallpapers have optional looping motion, including Milky Way and the eight green designs. Choose a Pers image in your wallpaper picker. Search for **Toggle Wallpaper Motion** to switch animation off or on. Motion pauses automatically while GameMode is active.
 - **Boot branding:** the green mountain wallpaper appears in the live UEFI GRUB menu, legacy BIOS Syslinux menu and the installed system's GRUB menu.
 - **FastKey (Super / Windows key):** `FastKey+K` opens the cheatsheet, `FastKey+W` closes the active window, `FastKey+Return` opens Konsole, and `FastKey+B` opens Firefox. The window overview moves to `FastKey+O`; regular KDE lock and window switch shortcuts remain available.
 - **Pers Cursor:** an original macOS-inspired black pointer with a white outline, matching hand, text, crosshair and resize cursors, and Breeze fallback shapes.
@@ -115,3 +115,30 @@ need to share a prefix. GameMode and discrete GPU selection are optional.
 Install a compatible NVIDIA driver on NVIDIA systems before playing. Game
 compatibility, anti-cheat support and FPS vary by hardware and game; the
 launcher does not reduce texture quality or bypass anti-cheat.
+
+### Animated Pers wallpapers
+
+Plasma uses a native wallpaper plugin for smooth pan, zoom and breathing light.
+GNOME uses native crossfades through cached frames. XFCE and COSMIC use a
+low-rate sequence of native backgrounds (one frame per second), retaining
+desktop icons and panels rather than placing a video window over the desktop.
+The original images remain unchanged and other wallpapers are not animated.
+Frames are generated locally for the selected wallpaper only.
+The Motion toggle and active GameMode restore or display the static artwork.
+
+### Installer ABI errors
+
+If an ISO build reports `libboost_python*.so ... not found`, do not create
+a library symlink or bypass the linker check. Arch updated Boost after the
+installer package was compiled. Update the build host and rebuild:
+
+```bash
+sudo pacman -Syu
+make packages
+make iso-only
+```
+
+Run the package build as a regular user with sudo access. The ISO build
+now compares version-sensitive Calamares dependencies against the actual
+mirror metadata before installing the image. An old installer package
+must be rebuilt, not reused with incompatible libraries.

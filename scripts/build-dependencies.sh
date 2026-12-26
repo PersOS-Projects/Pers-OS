@@ -34,6 +34,9 @@ done
     echo "Expected exactly one runtime Calamares package, found ${#runtime[@]}" >&2
     exit 1
 }
+# Refuse to publish a package built against outdated host libraries.
+source "$root/scripts/check-installer-abi.sh"
+check_installer_abi "$(bsdtar -xOf "${runtime[0]}" .PKGINFO)" pacman
 install -m644 "${runtime[0]}" "$staging/repo/"
 # Bundle the exact kpmcore package used to build Calamares. The ISO can
 # otherwise fetch a different SONAME after mirror/database updates.

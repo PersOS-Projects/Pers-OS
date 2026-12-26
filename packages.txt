@@ -31,6 +31,8 @@ gcc
 make
 git
 python
+python-pillow
+libnotify
 archlinux-keyring
 chafa
 gamemode

@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Id": "ir.perslinux.motion",
+    "Name": "Pers Motion",
+    "Description": "Animated Pers wallpapers",
+    "Version": "1.0",
+    "Icon": "preferences-desktop-wallpaper",
+    "License": "MIT"
+  }
+}

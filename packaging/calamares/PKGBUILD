@@ -1,7 +1,7 @@
 # Pers Linux package of the upstream installer, with a pinned release checksum.
 pkgname=calamares
 pkgver=3.4.2
-pkgrel=4
+pkgrel=5
 pkgdesc='Distribution-independent graphical installer for Pers Linux'
 arch=('x86_64')
 options=('!debug')
@@ -9,7 +9,7 @@ url='https://calamares.codeberg.page/'
 license=('GPL-3.0-or-later')
 depends=(boost-libs cryptsetup dmidecode gptfdisk kconfig kcoreaddons kcrash
          ki18n kiconthemes kparts kpmcore kservice kwidgetsaddons kxmlgui libpwquality networkmanager
-         polkit-qt6 python qt6-declarative qt6-svg qt6-imageformats rsync solid
+         polkit-qt6 python qt6-base qt6-declarative qt6-svg qt6-imageformats rsync solid
          squashfs-tools upower yaml-cpp xorg-setxkbmap)
 makedepends=(boost cmake extra-cmake-modules ninja python-jsonschema
              python-yaml python-unidecode qt6-tools)
@@ -32,15 +32,18 @@ build() {
 }
 
 package() {
-    # Record the runtime version used by the linker. A plain "kpmcore"
-    # dependency also accepts ABI-incompatible releases on rolling Arch.
-    local kpmcore_version dependency
-    kpmcore_version=$(pacman -Q kpmcore)
-    kpmcore_version=${kpmcore_version#kpmcore }
-    for dependency in "${!depends[@]}"; do
-        if [[ ${depends[$dependency]} == kpmcore ]]; then
-            depends[$dependency]="kpmcore=$kpmcore_version"
-        fi
+    # Lock libraries with version-sensitive ABI (notably Boost.Python).
+    # Calamares is removed after installation, so these locks do not pin
+    # packages on the user's installed system.
+    local name installed dependency
+    for name in boost-libs python kpmcore yaml-cpp qt6-base qt6-declarative; do
+        installed=$(pacman -Q "$name") || return 1
+        installed=${installed#* }
+        for dependency in "${!depends[@]}"; do
+            if [[ ${depends[$dependency]} == "$name" ]]; then
+                depends[$dependency]="$name=$installed"
+            fi
+        done
     done
     DESTDIR="$pkgdir" cmake --install "$srcdir/build"
     install -d "$pkgdir/usr/share/calamares/modules"

@@ -5,12 +5,13 @@ set -euo pipefail
 ldconfig
 # The installed system needs the same signed multilib repositories as the ISO build.
 bash /usr/local/bin/pers-enable-multilib /etc/pacman.conf
-pacman -Q calamares kpmcore
+pacman -Q calamares kpmcore boost-libs python yaml-cpp qt6-base qt6-declarative
 shopt -s nullglob
 installer_libraries=(/usr/lib/libcalamares*.so* /usr/lib/calamares/modules/*/*.so)
 for binary in /usr/bin/calamares "${installer_libraries[@]}"; do
     if ! linkage=$(LC_ALL=C ldd "$binary" 2>&1) || [[ $linkage == *"not found"* ]]; then
         printf 'Installer runtime dependency failure: %s\n%s\n' "$binary" "$linkage" >&2
+        echo 'Rebuild Calamares against the current Arch package snapshot (make packages, then make iso-only).' >&2
         exit 1
     fi
 done

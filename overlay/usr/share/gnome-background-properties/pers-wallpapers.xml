@@ -25,4 +25,52 @@
     <filename-dark>/usr/share/wallpapers/PersMilkyWay/contents/images/3840x2160.png</filename-dark>
     <options>zoom</options>
   </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Arcade</name>
+    <filename>/usr/share/wallpapers/PersGreenArcade/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenArcade/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Citrine</name>
+    <filename>/usr/share/wallpapers/PersGreenCitrine/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenCitrine/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Contour</name>
+    <filename>/usr/share/wallpapers/PersGreenContour/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenContour/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Facet</name>
+    <filename>/usr/share/wallpapers/PersGreenFacet/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenFacet/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Halo</name>
+    <filename>/usr/share/wallpapers/PersGreenHalo/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenHalo/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Lattice</name>
+    <filename>/usr/share/wallpapers/PersGreenLattice/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenLattice/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Satin</name>
+    <filename>/usr/share/wallpapers/PersGreenSatin/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenSatin/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Pers Green Signal</name>
+    <filename>/usr/share/wallpapers/PersGreenSignal/contents/images/1920x1080.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/PersGreenSignal/contents/images/1920x1080.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
 </wallpapers>

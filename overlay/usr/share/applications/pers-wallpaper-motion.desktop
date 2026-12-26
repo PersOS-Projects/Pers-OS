@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Toggle Wallpaper Motion
+Comment=Turn Pers wallpaper animation on or off
+Exec=/usr/local/bin/pers-live-wallpaper --toggle
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;
+OnlyShowIn=KDE;GNOME;XFCE;COSMIC;

@@ -9,6 +9,11 @@ check() {
         bash -n "$path"
     done
     for path in VERSION packages.txt assets/logo.png assets/wallpaper.svg apps/welcome/main.cpp boot/grub/grub.cfg \
+                overlay/usr/local/bin/pers-live-wallpaper overlay/usr/share/pers/live-wallpaper.py \
+                overlay/etc/xdg/autostart/pers-live-wallpaper.desktop overlay/usr/share/applications/pers-wallpaper-motion.desktop \
+                overlay/usr/share/plasma/wallpapers/ir.perslinux.motion/metadata.json \
+                overlay/usr/share/plasma/wallpapers/ir.perslinux.motion/contents/config/main.xml \
+                overlay/usr/share/plasma/wallpapers/ir.perslinux.motion/contents/ui/main.qml \
                 assets/wallpapers/PersPurple.svg assets/wallpapers/PersBlue.svg assets/wallpapers/PersMilkyWay.svg \
                 apps/welcome/calculator.cpp overlay/usr/share/applications/pers-calculator.desktop apps/welcome/emojys.cpp apps/welcome/emojis.tsv apps/welcome/keys.cpp assets/cursors/arrow.svg overlay/etc/skel/.config/kcminputrc \
                 packaging/pers-color-emoji/{PKGBUILD,font.py,render.cpp,ARTWORK.txt} overlay/etc/fonts/conf.d/70-pers-emoji.conf \
@@ -26,10 +31,11 @@ check() {
                 overlay/etc/calamares/settings.conf overlay/etc/calamares/branding/pers/branding.desc \
                 overlay/etc/calamares/branding/pers/stylesheet.qss \
                 overlay/etc/calamares/modules/pers-desktop.conf packaging/calamares/persdesktop/DesktopViewStep.cpp \
-                packaging/calamares/persdesktop/CMakeLists.txt packaging/calamares/mount-selinux.patch \
+                packaging/calamares/persdesktop/CMakeLists.txt packaging/calamares/mount-selinux.patch scripts/check-installer-abi.sh \
                 overlay/usr/local/bin/pers-repair-xfce ; do
         [[ -s $path ]] || { echo "Missing $path" >&2; return 1; }
     done
+    bash scripts/test-installer-abi.sh
     [[ $(< VERSION) =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
     echo "Pers Linux source checks passed."
 }
@@ -117,7 +123,11 @@ kpmcore_archives=("$repo"/kpmcore-*.pkg.tar.zst)
     echo 'Missing captured kpmcore runtime. Run make packages again, then make iso-only.' >&2
     exit 1
 }
-installer_kpmcore=$(bsdtar -xOf "${packages[0]}" .PKGINFO | sed -n 's/^depend = kpmcore=//p')
+installer_pkginfo=$(bsdtar -xOf "${packages[0]}" .PKGINFO)
+source scripts/check-installer-abi.sh
+# Detect old artifacts and a stale build host before staging any ISO files.
+check_installer_abi "$installer_pkginfo" pacman
+installer_kpmcore=$(sed -n 's/^depend = kpmcore=//p' <<< "$installer_pkginfo")
 runtime_kpmcore=$(bsdtar -xOf "${kpmcore_archives[0]}" .PKGINFO | sed -n 's/^pkgver = //p')
 if [[ -z $installer_kpmcore || $installer_kpmcore != "$runtime_kpmcore" ]]; then
     echo 'Calamares and captured kpmcore versions differ. Run make packages again.' >&2
@@ -185,6 +195,12 @@ install -m644 "$work/package-list" "$profile/packages.x86_64"
 # Prefer the captured installer runtime over changing mirror versions.
 # Include the original configuration after our repository, preserving options.
 cp "$profile/pacman.conf" "$work/arch.pacman.conf"
+# Use a private sync database, not the host database. Verify the actual ISO
+# mirror versions as well; Arch can update while an installer is being built.
+mkdir -p "$work/abi-db"
+abi_pacman=(pacman --config "$work/arch.pacman.conf" --dbpath "$work/abi-db" --logfile "$work/abi-pacman.log")
+"${abi_pacman[@]}" -Sy --noconfirm
+check_installer_abi "$installer_pkginfo" "${abi_pacman[@]}"
 printf '[options]\n\n[pers]\nSigLevel = Never\nServer = file://%s\n\nInclude = %s\n' \
     "$repo" "$work/arch.pacman.conf" > "$profile/pacman.conf"
 
@@ -213,6 +229,11 @@ for name in Pers PersPurple PersBlue PersMilkyWay; do
     rsvg-convert -w 560 -h 315 -o "$image/etc/calamares/branding/pers/$name.png" "$slide"
     install -d -m755 "$image/usr/share/backgrounds/pers"
     ln -s "../../wallpapers/$name/contents/images/3840x2160.png" "$image/usr/share/backgrounds/pers/$name.png"
+done
+# Expose the additional Pers wallpapers to the other desktop pickers too.
+for name in PersGreen{Arcade,Citrine,Contour,Facet,Halo,Lattice,Satin,Signal}; do
+    [[ -s "$image/usr/share/wallpapers/$name/contents/images/1920x1080.jpg" ]]
+    ln -s "../../wallpapers/$name/contents/images/1920x1080.jpg" "$image/usr/share/backgrounds/pers/$name.jpg"
 done
 install -Dm644 "$profile/grub/pers-wallpaper.png" "$image/usr/share/pers/boot/wallpaper.png"
 install -m755 build/native/pers-welcome "$image/usr/bin/pers-welcome"
