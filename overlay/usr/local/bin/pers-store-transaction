@@ -37,5 +37,9 @@ case "$operation" in
         [[ $# == 0 ]] || exit 2
         exec /usr/bin/python3 -I /usr/share/pers/store-mirrors.py mirrors-restore
         ;;
+    nvidia-install)
+        [[ $# == 0 ]] || exit 2
+        exec /usr/bin/python3 -I /usr/share/pers/store-nvidia.py --install
+        ;;
     *) exit 2 ;;
 esac

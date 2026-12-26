@@ -15,6 +15,9 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 #include <QLockFile>
 #include <QPointer>
 #include <memory>
@@ -384,6 +387,13 @@ public:
             "list is saved automatically.", "muted", true);
         layout->addWidget(note);
         auto *row = new QHBoxLayout;
+        auto *drivers = button("NVIDIA drivers");
+        drivers->setObjectName("nvidiaSettings");
+        layout->addWidget(drivers);
+        connect(drivers, &QPushButton::clicked, this, [this] {
+            operation = "nvidia";
+            accept();
+        });
         auto *restore = button("Restore previous");
         restore->setObjectName("mirrorRestore");
         row->addWidget(restore);
@@ -541,6 +551,11 @@ public:
         header->addWidget(settingsButton);
         connect(settingsButton, &QPushButton::clicked, this, [this] { openSettings(); });
         root->addLayout(header);
+        driverNotice = button("NVIDIA GPU detected · View drivers");
+        driverNotice->setObjectName("driverNotice");
+        driverNotice->hide();
+        root->addWidget(driverNotice);
+        connect(driverNotice, &QPushButton::clicked, this, [this] { openDrivers(); });
 
         searchField = new QLineEdit;
         searchField->setObjectName("search");
@@ -602,6 +617,7 @@ public:
         if (!cache.isEmpty()) database = cache + "/mirror-catalog";
         selectPage(0);
         if (!sample) QTimer::singleShot(0, this, [this] {
+            scanDrivers();
             loadSnapshot("Reading local packages…", [this] { refreshMirrors(); });
         });
     }
@@ -685,7 +701,15 @@ public:
         if (editor->toPlainText().count("https://geo.mirror.pkgbuild.com/") != 1 ||
             !editor->toPlainText().contains("example.invalid") || !save->isEnabled()) return false;
         editor->clear();
-        return !save->isEnabled();
+        if (save->isEnabled() || !settings.findChild<QPushButton *>("nvidiaSettings") ||
+            !findChild<QPushButton *>("driverNotice")) return false;
+        const QJsonObject sampleGpu = QJsonDocument::fromJson(R"JSON({
+            "devices":[{"name":"GeForce RTX 4060","id":"2882","driver":"nouveau","supported":true}],
+            "packages":["extra/nvidia-utils","extra/nvidia-open"],"installed":false,"reason":""
+        })JSON").object();
+        return driverSummary(sampleGpu).contains("GeForce RTX 4060") &&
+            driverSummary(sampleGpu).contains("nouveau") &&
+            driverSummary(sampleGpu).contains("extra/nvidia-open");
     }
 
 private:
@@ -698,6 +722,10 @@ private:
     QHash<QString, QString> installed, updates;
     QLineEdit *searchField;
     QPushButton *refresh;
+    QPushButton *driverNotice;
+    QJsonObject driverInfo;
+    bool driverScanning = false;
+    bool driverScanned = false;
     QLabel *status;
     QScrollArea *scroll;
     QList<QToolButton *> navigation;
@@ -798,11 +826,98 @@ private:
         });
     }
 
+    QString driverSummary(const QJsonObject &info) const
+    {
+        QStringList lines;
+        for (const auto &entry : info.value("devices").toArray()) {
+            const auto gpu = entry.toObject();
+            lines << gpu.value("name").toString() + " · PCI 10de:" + gpu.value("id").toString()
+                + " · Active driver: " + gpu.value("driver").toString();
+        }
+        if (lines.isEmpty()) lines << "No NVIDIA display GPU detected.";
+        const auto reason = info.value("reason").toString();
+        if (!reason.isEmpty()) lines << reason;
+        QStringList targets;
+        for (const auto &entry : info.value("packages").toArray()) targets << entry.toString();
+        if (!targets.isEmpty()) {
+            lines << (info.value("installed").toBool() ? "Recommended packages are installed."
+                                                        : "Recommended driver packages:");
+            lines << targets.join(", ");
+        }
+        return lines.join("\n\n");
+    }
+
+    void scanDrivers()
+    {
+        if (sample || driverScanning) return;
+        driverScanning = true;
+        readCommand(this, "/usr/bin/python3", {"-I", "/usr/share/pers/store-nvidia.py", "--detect"},
+                    commandEnvironment(), [this](Result result) {
+            driverScanning = false;
+            driverScanned = true;
+            const auto document = QJsonDocument::fromJson(result.output.toUtf8());
+            driverInfo = document.isObject() && result.code == 0 ? document.object()
+                : QJsonObject{{"reason", "GPU detection failed: " + result.error.trimmed()}};
+            const auto devices = driverInfo.value("devices").toArray();
+            driverNotice->setVisible(!devices.isEmpty());
+            driverNotice->setText(driverInfo.value("installed").toBool()
+                ? "NVIDIA driver installed · View drivers" : "NVIDIA GPU detected · View drivers");
+        });
+    }
+
+    void openDrivers()
+    {
+        if (!driverScanned || driverScanning) {
+            scanDrivers();
+            QMessageBox::information(this, "NVIDIA drivers", "Detecting your graphics hardware. Try again shortly.");
+            return;
+        }
+        QDialog dialog(this);
+        dialog.setWindowTitle("NVIDIA drivers");
+        dialog.resize(540, 340);
+        auto *layout = new QVBoxLayout(&dialog);
+        layout->addWidget(label("NVIDIA drivers", "section"));
+        layout->addWidget(label(driverSummary(driverInfo), nullptr, true));
+        layout->addWidget(label("Uses signed Arch repository packages. Installation includes a full system "
+            "upgrade and requires administrator approval. Reboot after installation.", "muted", true));
+        layout->addStretch();
+        auto *actions = new QHBoxLayout;
+        auto *rescan = button("Detect again");
+        auto *close = button("Close");
+        auto *install = button("Download & install", "primary");
+        install->setEnabled(!busy && !driverInfo.value("packages").toArray().isEmpty());
+        if (busy) install->setToolTip("Wait for the catalog refresh to finish.");
+        actions->addWidget(rescan);
+        actions->addStretch();
+        actions->addWidget(close);
+        actions->addWidget(install);
+        layout->addLayout(actions);
+        connect(close, &QPushButton::clicked, &dialog, &QDialog::reject);
+        connect(rescan, &QPushButton::clicked, &dialog, [this, &dialog] { scanDrivers(); dialog.reject(); });
+        connect(install, &QPushButton::clicked, &dialog, &QDialog::accept);
+        if (dialog.exec() != QDialog::Accepted || busy) return;
+        if (QMessageBox::question(this, "NVIDIA drivers",
+            "Download and install the recommended NVIDIA driver? This performs a full system upgrade. "
+            "Save your work before continuing and reboot after installation.",
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes || busy) return;
+        TransactionDialog transaction(this, "nvidia-install", {});
+        transaction.exec();
+        scanDrivers();
+        if (transaction.succeeded())
+            QMessageBox::information(this, "NVIDIA drivers", "Driver transaction completed. Reboot to load the new driver.");
+        mirrorStatus.clear();
+        loadSnapshot("Reloading installed packages…", [this] { refreshMirrors(); });
+    }
+
     void openSettings()
     {
         if (sample) return;
         MirrorSettingsDialog settings(this);
         if (settings.exec() != QDialog::Accepted) return;
+        if (settings.operation == "nvidia") {
+            openDrivers();
+            return;
+        }
         TransactionDialog transaction(this, settings.operation, settings.payload());
         transaction.exec();
         if (!transaction.succeeded()) return;

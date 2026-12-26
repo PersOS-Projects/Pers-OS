@@ -46,3 +46,18 @@ Authorization is still required.
 
 Mirror settings are system-wide; cached catalog data is per user. Changes in a live session are
 temporary unless the live environment has persistent storage.
+
+## NVIDIA drivers
+
+Store automatically detects NVIDIA display devices from PCI sysfs at launch.
+Open the NVIDIA notice or **Settings → NVIDIA drivers** to see detected GPUs,
+their current kernel driver and the recommended packages. Compatibility is
+checked against NVIDIA's 620.85.02 open module hardware table, including
+subsystem IDs where required. Unknown and older GPUs are not automatically
+installed. The detector selects the official open driver for the installed
+Arch kernel(s), with matching headers for DKMS when needed, and includes
+32-bit NVIDIA libraries if multilib is enabled. No AUR or standalone .run
+installer is used. Installation is explicitly approved via PolicyKit and
+pacman, with signatures and the full system upgrade workflow intact.
+Reboot after installation. Automatic installation is disabled in the live
+ISO, with unrecognized kernels, and when Secure Boot is detected.
